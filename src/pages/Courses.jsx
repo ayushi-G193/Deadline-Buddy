@@ -42,7 +42,7 @@ export default function Courses() {
     <div>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Subjects</h1>
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">Subjects</h1>
           <p className="mt-1 text-sm text-slate-500">
             {courses.length === 0
               ? `Add the subjects you’re taking in Term ${term}.`
@@ -92,13 +92,20 @@ export default function Courses() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => {
+          <div key={term} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((c, i) => {
               const s = statsByCourse[c.id] ?? { pending: 0, overdue: 0, done: 0 }
               const total = s.pending + s.overdue + s.done
               return (
-                <article key={c.id} className="card group relative overflow-hidden p-5">
-                  <span className="absolute inset-x-0 top-0 h-1.5" style={{ backgroundColor: c.color }} />
+                <article
+                  key={c.id}
+                  className="card rise group relative overflow-hidden p-5 transition duration-200 hover:-translate-y-1 hover:shadow-lg"
+                  style={{ '--i': i, '--tw-shadow-color': `${c.color}33` }}
+                >
+                  <span
+                    className="absolute inset-x-0 top-0 h-1.5 transition-all duration-300 group-hover:h-2.5"
+                    style={{ backgroundColor: c.color }}
+                  />
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       {c.code && (
@@ -109,7 +116,7 @@ export default function Courses() {
                           {c.code}
                         </span>
                       )}
-                      <h2 className="mt-2 font-semibold leading-snug text-slate-900">{c.name}</h2>
+                      <h2 className="mt-2 font-display text-lg font-semibold leading-snug text-slate-900">{c.name}</h2>
                       <p className="mt-1 flex items-center gap-1.5 text-xs text-slate-500">
                         {c.faculty && (
                           <>
@@ -140,24 +147,28 @@ export default function Courses() {
 
                   <div className="mt-4 flex gap-4 text-xs">
                     <span>
-                      <strong className="block text-lg text-slate-900">{s.pending}</strong>
+                      <strong className="block font-display text-2xl text-slate-900">{s.pending}</strong>
                       <span className="text-slate-500">upcoming</span>
                     </span>
                     <span>
-                      <strong className={`block text-lg ${s.overdue ? 'text-red-600' : 'text-slate-900'}`}>
+                      <strong className={`block font-display text-2xl ${s.overdue ? 'text-red-600' : 'text-slate-900'}`}>
                         {s.overdue}
                       </strong>
                       <span className="text-slate-500">overdue</span>
                     </span>
                     <span>
-                      <strong className="block text-lg text-slate-900">{s.done}</strong>
+                      <strong className="block font-display text-2xl text-slate-900">{s.done}</strong>
                       <span className="text-slate-500">done</span>
                     </span>
                   </div>
                   <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-100">
                     <div
-                      className="h-full rounded-full"
-                      style={{ width: total ? `${(s.done / total) * 100}%` : '0%', backgroundColor: c.color }}
+                      className="bar-grow h-full rounded-full"
+                      style={{
+                        width: total ? `${(s.done / total) * 100}%` : '0%',
+                        backgroundColor: c.color,
+                        animationDelay: `${Math.min(i, 10) * 45 + 200}ms`,
+                      }}
                     />
                   </div>
                 </article>

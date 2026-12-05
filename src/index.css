@@ -2,6 +2,27 @@
 
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Bricolage Grotesque", "Bricolage Grotesque Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand blue ("ink"). Overrides Tailwind's indigo so every existing indigo-* class picks it up. */
+  --color-indigo-50: #eff1fb;
+  --color-indigo-100: #dfe3f7;
+  --color-indigo-200: #c0c7ee;
+  --color-indigo-300: #98a3e0;
+  --color-indigo-400: #6f7dce;
+  --color-indigo-500: #4e5dbd;
+  --color-indigo-600: #3846a6;
+  --color-indigo-700: #2c3888;
+  --color-indigo-800: #232c6c;
+  --color-indigo-900: #1c2456;
+  --color-indigo-950: #121838;
+
+  --color-ink: #18205a;
+  --color-paper: #f4f5fa;
+  /* Highlighter yellow: marks "now" and the next thing due */
+  --color-signal: #ffd23f;
+  --color-coral: #f0524f;
+  --color-mint: #2bb673;
 }
 
 html {
@@ -9,7 +30,23 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-800 antialiased;
+  @apply bg-paper text-slate-800 antialiased;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-indigo-500);
+  outline-offset: 2px;
 }
 
 @utility btn {
@@ -30,12 +67,185 @@ body {
     @apply mt-1 text-xs font-medium text-red-600;
   }
   .btn-primary {
-    @apply btn bg-indigo-600 text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 active:bg-indigo-800;
+    @apply btn bg-indigo-600 text-white shadow-sm shadow-indigo-200 hover:bg-indigo-700 active:scale-[0.98] active:bg-indigo-800;
   }
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50;
+    @apply btn border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 active:scale-[0.98];
+  }
+  .btn-signal {
+    @apply btn bg-signal text-ink shadow-sm shadow-black/20 hover:brightness-105 active:scale-[0.98];
   }
   .card {
     @apply rounded-2xl border border-slate-200/80 bg-white shadow-sm;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+/* Cards cascade in when the list changes (new term, view or filter). Set --i to the card's position. */
+.rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 45ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.page-in {
+  animation: rise 0.35s ease-out both;
+}
+
+/* Countdown digits slide down into place whenever they change */
+.digit {
+  animation: digit 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes digit {
+  from {
+    opacity: 0;
+    transform: translateY(-0.35em);
+    filter: blur(2px);
+  }
+}
+
+/* Clock face behind the hero countdown: 60 ticks and a second hand that sweeps once a minute */
+.clock-ticks {
+  background: repeating-conic-gradient(rgb(255 255 255 / 0.22) 0 0.7deg, transparent 0.7deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent 64%, #000 64.5%, #000 68%, transparent 68.5%);
+  mask: radial-gradient(circle, transparent 64%, #000 64.5%, #000 68%, transparent 68.5%);
+}
+.clock-sweep {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg 290deg,
+    rgb(255 210 63 / 0.06) 320deg,
+    rgb(255 210 63 / 0.3) 359deg,
+    rgb(255 210 63 / 0.75) 360deg
+  );
+  -webkit-mask: radial-gradient(circle, #000 64%, transparent 64.5%);
+  mask: radial-gradient(circle, #000 64%, transparent 64.5%);
+  animation: sweep 60s linear infinite;
+}
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Progress bars fill from the left */
+.bar-grow {
+  transform-origin: left;
+  animation: bar-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Live dot for overdue and due-soon items */
+.live-dot {
+  position: relative;
+}
+.live-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background: inherit;
+  animation: ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes ping {
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+/* Tick pops when a task is completed */
+.pop {
+  animation: pop 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.5);
+  }
+}
+
+.modal-in {
+  animation: modal-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px) scale(0.98);
+  }
+}
+.fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+  }
+}
+
+/* Confetti burst (see lib/confetti.js) */
+.confetti {
+  position: fixed;
+  z-index: 70;
+  pointer-events: none;
+}
+.confetti i {
+  position: absolute;
+  left: -3px;
+  top: -5px;
+  width: 7px;
+  height: 10px;
+  border-radius: 2px;
+  animation: confetti 0.95s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes confetti {
+  to {
+    transform: translate(var(--dx), calc(var(--dy) + 70px)) rotate(var(--r));
+    opacity: 0;
+  }
+}
+
+/* Sliding highlight behind the active tab (see hooks/useSlider.js) */
+.slider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition:
+    transform 0.35s cubic-bezier(0.3, 1.2, 0.4, 1),
+    width 0.35s cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.001ms !important;
+  }
+  .clock-sweep,
+  .live-dot::after {
+    animation: none !important;
   }
 }

@@ -2,10 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   Plus,
   Search,
-  AlertTriangle,
   CalendarClock,
-  CalendarRange,
-  CheckCircle2,
   RotateCw,
   PartyPopper,
   BookOpen,
@@ -22,6 +19,8 @@ import TaskForm from '../components/TaskForm'
 import Modal from '../components/Modal'
 import SampleDataButton from '../components/SampleDataButton'
 import TermTabs from '../components/TermTabs'
+import Hero from '../components/Hero'
+import { useSlider } from '../hooks/useSlider'
 import CourseForm from '../components/CourseForm'
 import ProgrammeForm from '../components/ProgrammeForm'
 
@@ -33,13 +32,6 @@ const VIEWS = [
 ]
 
 const EMPTY_FILTERS = { q: '', course: '', type: '', priority: '' }
-
-function greeting(now) {
-  const h = now.getHours()
-  if (h < 12) return 'Good morning'
-  if (h < 17) return 'Good afternoon'
-  return 'Good evening'
-}
 
 function matchesView(task, view, now) {
   if (view === 'upcoming') return !isDone(task) && !isOverdue(task, now)
@@ -127,63 +119,28 @@ export default function Dashboard() {
 
   const filtersActive = Object.values(filters).some(Boolean)
   const firstName = profile?.name?.split(' ')[0]
-  const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
-
-  const SUMMARY = [
-    {
-      key: 'today',
-      label: 'Due today',
-      value: stats.today,
-      icon: CalendarClock,
-      tone: 'text-amber-600 bg-amber-50',
-      goTo: 'upcoming',
-    },
-    {
-      key: 'week',
-      label: 'Next 7 days',
-      value: stats.week,
-      icon: CalendarRange,
-      tone: 'text-indigo-600 bg-indigo-50',
-      goTo: 'upcoming',
-    },
-    {
-      key: 'overdue',
-      label: 'Overdue',
-      value: stats.overdue,
-      icon: AlertTriangle,
-      tone: 'text-red-600 bg-red-50',
-      goTo: 'overdue',
-    },
-    {
-      key: 'done',
-      label: 'Completed',
-      value: stats.done,
-      icon: CheckCircle2,
-      tone: 'text-emerald-600 bg-emerald-50',
-      goTo: 'completed',
-    },
-  ]
+  const [viewRowRef, viewSlider] = useSlider(VIEWS.findIndex((v) => v.key === view))
+  // Changing what's shown replays the card cascade
+  const listKey = `${term}-${view}-${filters.course}-${filters.type}-${filters.priority}`
 
   return (
     <div>
-      {/* Header */}
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-slate-500">
-            {now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            {greeting(now)}
-            {firstName ? `, ${firstName}` : ''}
-          </h1>
-        </div>
-        <button className="btn-primary hidden sm:inline-flex" onClick={() => newTask()}>
-          <Plus size={18} /> Add task
-        </button>
-      </div>
+      <Hero
+        name={firstName}
+        tasks={tasks}
+        courseById={courseById}
+        stats={stats}
+        progress={progress}
+        loading={loading}
+        onAdd={() => newTask()}
+        onView={(v) => {
+          setView(v)
+          document.getElementById('task-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }}
+      />
 
       {/* Terms */}
-      <section className="mt-6">
+      <section className="mt-5">
         <TermTabs />
       </section>
 
@@ -211,8 +168,13 @@ export default function Dashboard() {
       {(!profile || profile.programme) && (
         <section className="mt-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Term {term} subjects{courses.length > 0 && <span className="font-semibold"> · {courses.length}</span>}
+            <h2 className="flex items-center gap-2 font-display text-lg font-semibold text-slate-900">
+              Term {term} subjects
+              {courses.length > 0 && (
+                <span className="rounded-full bg-slate-200/70 px-2 py-0.5 font-sans text-xs font-semibold text-slate-600">
+                  {courses.length}
+                </span>
+              )}
             </h2>
             {courses.length > 0 && (
               <button
@@ -245,19 +207,27 @@ export default function Dashboard() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-              {courses.map((c) => {
+            <div key={term} className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+              {courses.map((c, i) => {
                 const st = subjectStats[c.id] ?? { open: 0, overdue: 0 }
                 const selected = filters.course === c.id
                 return (
                   <div
                     key={c.id}
-                    className={`card relative flex flex-col overflow-hidden transition ${
-                      selected ? 'ring-2 ring-offset-1' : 'hover:-translate-y-0.5 hover:shadow-md'
+                    className={`card rise group/subject relative flex flex-col overflow-hidden transition duration-200 ${
+                      selected ? 'ring-2 ring-offset-2 ring-offset-paper' : 'hover:-translate-y-1 hover:shadow-lg'
                     }`}
-                    style={selected ? { '--tw-ring-color': c.color } : undefined}
+                    style={{
+                      '--i': i,
+                      ...(selected
+                        ? { '--tw-ring-color': c.color, backgroundColor: `${c.color}0f` }
+                        : { '--tw-shadow-color': `${c.color}33` }),
+                    }}
                   >
-                    <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: c.color }} />
+                    <span
+                      className="absolute inset-y-0 left-0 w-1.5 transition-all duration-300 group-hover/subject:w-2.5"
+                      style={{ backgroundColor: c.color }}
+                    />
                     <button
                       onClick={() => setFilters((f) => ({ ...f, course: selected ? '' : c.id }))}
                       className="flex-1 py-3 pl-4 pr-10 text-left"
@@ -301,50 +271,17 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* Summary cards */}
-      <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-        {SUMMARY.map(({ key, label, value, icon: Icon, tone, goTo }) => (
-          <button
-            key={key}
-            onClick={() => setView(goTo)}
-            className="card flex items-center gap-3 p-4 text-left transition hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone}`}>
-              <Icon size={20} />
-            </span>
-            <span>
-              <span className="block text-2xl font-bold leading-none text-slate-900">{loading ? '–' : value}</span>
-              <span className="mt-1 block text-xs font-medium text-slate-500">{label}</span>
-            </span>
-          </button>
-        ))}
-      </section>
-
-      {/* Weekly progress */}
-      <section className="card mt-3 p-4">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-semibold text-slate-800">This week&apos;s progress</span>
-          <span className="text-slate-500">
-            {progress.total === 0 ? 'Nothing due this week' : `${progress.done} of ${progress.total} done · ${pct}%`}
-          </span>
-        </div>
-        <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
-      </section>
-
       {/* View tabs + filters */}
-      <section className="mt-8">
-        <div className="flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1">
+      <section id="task-list" className="mt-8 scroll-mt-20">
+        <div ref={viewRowRef} className="relative flex gap-1 overflow-x-auto rounded-xl bg-slate-200/60 p-1">
+          <span className="slider rounded-lg bg-white shadow-sm" style={viewSlider} aria-hidden="true" />
           {VIEWS.map((v) => (
             <button
               key={v.key}
+              data-slide
               onClick={() => setView(v.key)}
-              className={`flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[13px] font-semibold transition sm:gap-1.5 sm:px-3 sm:text-sm ${
-                view === v.key ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+              className={`relative z-10 flex flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-lg px-1.5 py-2 text-[13px] font-semibold transition-colors duration-300 sm:gap-1.5 sm:px-3 sm:text-sm ${
+                view === v.key ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <span className="sm:hidden">{v.short}</span>
@@ -481,23 +418,34 @@ export default function Dashboard() {
             )}
           </div>
         ) : (
-          sections.map((s) => (
-            <div key={s.name}>
-              <h2
-                className={`mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider ${
-                  s.name === 'Overdue' ? 'text-red-600' : 'text-slate-400'
-                }`}
-              >
-                {s.name}
-                <span className="font-semibold">· {s.tasks.length}</span>
-              </h2>
-              <div className="space-y-3">
-                {s.tasks.map((t) => (
-                  <TaskCard key={t.id} task={t} now={now} onEdit={setEditing} />
-                ))}
+          sections.map((s, si) => {
+            // Number cards across sections so the cascade runs top to bottom
+            const offset = sections.slice(0, si).reduce((n, x) => n + x.tasks.length, 0)
+            return (
+              <div key={`${listKey}-${s.name}`}>
+                <h2
+                  className={`mb-3 flex items-center gap-2 font-display text-lg font-semibold ${
+                    s.name === 'Overdue' ? 'text-red-600' : 'text-slate-900'
+                  }`}
+                >
+                  {s.name === 'Overdue' && <span className="live-dot h-2 w-2 rounded-full bg-red-500" />}
+                  {s.name}
+                  <span
+                    className={`rounded-full px-2 py-0.5 font-sans text-xs font-semibold ${
+                      s.name === 'Overdue' ? 'bg-red-100 text-red-700' : 'bg-slate-200/70 text-slate-600'
+                    }`}
+                  >
+                    {s.tasks.length}
+                  </span>
+                </h2>
+                <div className="space-y-3">
+                  {s.tasks.map((t, i) => (
+                    <TaskCard key={t.id} task={t} now={now} onEdit={setEditing} index={offset + i} />
+                  ))}
+                </div>
               </div>
-            </div>
-          ))
+            )
+          })
         )}
       </section>
 
@@ -505,7 +453,7 @@ export default function Dashboard() {
       <button
         onClick={() => newTask()}
         aria-label="Add task"
-        className="fixed bottom-6 right-5 z-40 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-300 transition active:scale-95 sm:hidden"
+        className="fixed bottom-6 right-5 z-40 grid h-14 w-14 place-items-center rounded-2xl bg-signal text-ink shadow-lg shadow-indigo-900/30 transition active:scale-90 sm:hidden"
       >
         <Plus size={26} />
       </button>

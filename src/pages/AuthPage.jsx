@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import Countdown, { ClockFace } from '../components/Countdown'
+import { useNow } from '../hooks/useNow'
 import { useSearchParams } from 'react-router-dom'
 import { BellRing, LayoutDashboard, Users, MailCheck } from 'lucide-react'
 import Logo from '../components/Logo'
@@ -25,6 +27,27 @@ function friendlyAuthError(err) {
     return 'Too many emails were sent just now. Please wait a few minutes and try again.'
   if (/failed to fetch|network/i.test(msg)) return 'Could not reach the server. Check your internet connection.'
   return msg || 'Something went wrong. Please try again.'
+}
+
+// A live example on the login page: the same countdown students get on their dashboard
+function DemoCountdown() {
+  const [due] = useState(() => Date.now() + ((1 * 24 + 4) * 60 + 12) * 60 * 1000 + 9000)
+  const now = useNow(1000)
+  return (
+    <div className="rounded-2xl bg-white/[0.07] p-5 ring-1 ring-white/15 backdrop-blur-sm">
+      <p className="flex items-center gap-2 text-xs text-white/70">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 font-semibold text-white">
+          <span className="h-2 w-2 rounded-full bg-[#ec4899]" />
+          CF
+        </span>
+        Assignment
+      </p>
+      <p className="mt-2 font-display text-lg font-semibold">Capital budgeting case write-up</p>
+      <div className="mt-4">
+        <Countdown msLeft={due - now} size="sm" />
+      </div>
+    </div>
+  )
 }
 
 export default function AuthPage() {
@@ -92,24 +115,28 @@ export default function AuthPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-12 text-white lg:flex lg:flex-col">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
-        <Logo light />
+      <aside className="relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col">
+        <ClockFace className="absolute -right-32 -top-48 w-[420px]" />
+        <div className="relative">
+          <Logo light />
+        </div>
         <div className="relative mt-auto max-w-md">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">
+          <h1 className="text-5xl font-bold leading-[1.05] tracking-tight">
             Every deadline.
             <br />
             One dashboard.
           </h1>
-          <p className="mt-4 text-indigo-100">
+          <div className="mt-8 max-w-sm">
+            <DemoCountdown />
+          </div>
+          <p className="mt-8 text-indigo-100">
             Stop digging through WhatsApp groups, emails and notes to find out what&apos;s due. DeadlineBuddy keeps your
             whole term in one view.
           </p>
           <ul className="mt-8 space-y-4">
             {FEATURES.map(({ icon: Icon, text }) => (
               <li key={text} className="flex items-start gap-3 text-sm text-indigo-50">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/15">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/10 text-signal">
                   <Icon size={16} />
                 </span>
                 <span className="pt-1.5">{text}</span>
@@ -122,7 +149,7 @@ export default function AuthPage() {
 
       {/* Form */}
       <main className="flex items-center justify-center px-5 py-10">
-        <div className="w-full max-w-sm">
+        <div key={mode} className="page-in w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <Logo />
             <p className="mt-3 text-sm text-slate-500">Every deadline. One dashboard.</p>
@@ -157,7 +184,7 @@ export default function AuthPage() {
             </div>
           ) : (
             <>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="text-3xl font-bold tracking-tight text-ink">
                 {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
               </h2>
               <p className="mt-1.5 text-sm text-slate-500">

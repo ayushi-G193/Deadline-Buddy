@@ -1,23 +1,25 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Check, Pencil, Trash2, Users, Clock, Flag } from 'lucide-react'
 import { countdown, formatDue, urgency } from '../lib/deadline'
 import { TASK_TYPES, PRIORITIES, TYPE_STYLES, PRIORITY_STYLES, labelOf } from '../lib/constants'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
+import { burst } from '../lib/confetti'
 
 // Red under 24 hrs (or overdue), amber under 3 days, green otherwise
 const URGENCY_STYLES = {
-  overdue: { stripe: 'bg-red-500', pill: 'bg-red-50 text-red-700 ring-red-200' },
-  urgent: { stripe: 'bg-red-400', pill: 'bg-red-50 text-red-700 ring-red-200' },
+  overdue: { stripe: 'bg-red-500', pill: 'bg-red-50 text-red-700 ring-red-200', live: 'bg-red-500' },
+  urgent: { stripe: 'bg-red-400', pill: 'bg-red-50 text-red-700 ring-red-200', live: 'bg-red-400' },
   soon: { stripe: 'bg-amber-400', pill: 'bg-amber-50 text-amber-800 ring-amber-200' },
   later: { stripe: 'bg-emerald-400', pill: 'bg-emerald-50 text-emerald-700 ring-emerald-200' },
   done: { stripe: 'bg-slate-200', pill: 'bg-slate-100 text-slate-500 ring-slate-200' },
 }
 
-export default function TaskCard({ task, now, onEdit }) {
+export default function TaskCard({ task, now, onEdit, index = 0 }) {
   const { courseById, toggleDone, deleteTask, friendlyError } = useData()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
+  const checkRef = useRef(null)
 
   const course = courseById[task.course_id]
   const level = urgency(task, now)
@@ -26,6 +28,11 @@ export default function TaskCard({ task, now, onEdit }) {
 
   async function handleToggle() {
     setBusy(true)
+    // Celebrate straight away, from where the tick is, rather than after the save
+    if (!done && checkRef.current) {
+      const r = checkRef.current.getBoundingClientRect()
+      burst(r.left + r.width / 2, r.top + r.height / 2)
+    }
     try {
       await toggleDone(task)
       toast(done ? 'Marked as not done' : 'Nice! Task completed')
@@ -50,20 +57,22 @@ export default function TaskCard({ task, now, onEdit }) {
 
   return (
     <article
-      className={`card group relative flex gap-3 overflow-hidden p-4 pl-5 transition hover:shadow-md ${
+      className={`card rise group relative flex gap-3 overflow-hidden p-4 pl-5 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-slate-200/70 ${
         busy ? 'opacity-60' : ''
       }`}
+      style={{ '--i': index }}
     >
       <span className={`absolute inset-y-0 left-0 w-1.5 ${styles.stripe}`} aria-hidden="true" />
 
       <button
+        ref={checkRef}
         onClick={handleToggle}
         disabled={busy}
         aria-label={done ? 'Mark as not done' : 'Mark as done'}
         className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${
           done
-            ? 'border-emerald-500 bg-emerald-500 text-white'
-            : 'border-slate-300 text-transparent hover:border-emerald-500 hover:text-emerald-500'
+            ? 'pop border-mint bg-mint text-white'
+            : 'border-slate-300 text-transparent hover:scale-110 hover:border-mint hover:text-mint'
         }`}
       >
         <Check size={14} strokeWidth={3} />
@@ -117,7 +126,7 @@ export default function TaskCard({ task, now, onEdit }) {
             <span
               className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${styles.pill}`}
             >
-              <Clock size={12} />
+              {styles.live ? <span className={`live-dot h-1.5 w-1.5 rounded-full ${styles.live}`} /> : <Clock size={12} />}
               {countdown(task, now)}
             </span>
             <span className="text-xs text-slate-400">{formatDue(task.due_at)}</span>
