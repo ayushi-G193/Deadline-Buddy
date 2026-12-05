@@ -1,0 +1,46 @@
+export const TASK_TYPES = [
+  { value: 'assignment', label: 'Assignment' },
+  { value: 'quiz', label: 'Quiz' },
+  { value: 'exam', label: 'Exam' },
+  { value: 'presentation', label: 'Presentation' },
+]
+
+export const PRIORITIES = [
+  { value: 'high', label: 'High' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'low', label: 'Low' },
+]
+
+export const STATUSES = [
+  { value: 'pending', label: 'Not started' },
+  { value: 'in_progress', label: 'In progress' },
+  { value: 'completed', label: 'Completed' },
+]
+
+export const SUBMISSION_MODES = ['LMS', 'Email', 'In class', 'Other']
+
+export const COURSE_COLORS = [
+  '#6366f1', // indigo
+  '#0ea5e9', // sky
+  '#10b981', // emerald
+  '#f59e0b', // amber
+  '#ef4444', // red
+  '#ec4899', // pink
+  '#8b5cf6', // violet
+  '#14b8a6', // teal
+]
+
+export const TYPE_STYLES = {
+  assignment: 'bg-indigo-50 text-indigo-700',
+  quiz: 'bg-sky-50 text-sky-700',
+  exam: 'bg-rose-50 text-rose-700',
+  presentation: 'bg-amber-50 text-amber-800',
+}
+
+export const PRIORITY_STYLES = {
+  high: 'text-red-600',
+  medium: 'text-slate-500',
+  low: 'text-slate-400',
+}
+
+export const labelOf = (list, value) => list.find((item) => item.value === value)?.label ?? value
