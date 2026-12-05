@@ -42,8 +42,15 @@ export async function getOrCreateProfile(user) {
     name: user.user_metadata?.name || user.email.split('@')[0],
     roll_no: user.user_metadata?.roll_no || null,
   }
+  if (user.user_metadata?.programme) {
+    row.programme = user.user_metadata.programme
+    row.section = user.user_metadata.section || null
+  }
   return check(await supabase.from('profiles').upsert(row).select().single())
 }
+
+export const updateProfile = async (id, patch) =>
+  check(await supabase.from('profiles').update(patch).eq('id', id).select().single())
 
 // ---------- Courses and tasks ----------
 // Row-level security in Supabase makes sure these only ever return the logged-in student's rows.

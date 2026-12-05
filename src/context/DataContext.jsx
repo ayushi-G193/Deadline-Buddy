@@ -38,7 +38,7 @@ function friendlyError(err) {
 }
 
 export function DataProvider({ children }) {
-  const { user } = useAuth()
+  const { user, profile } = useAuth()
   const [courses, setCourses] = useState([])
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
@@ -91,6 +91,26 @@ export function DataProvider({ children }) {
       setTasks([])
     }
   }, [user?.id, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Once a student picks (or changes) their programme, add that programme's subjects
+  // (not when the profile first loads: undefined -> value)
+  const programme = profile ? (profile.programme ?? null) : undefined
+  const prevProgramme = useRef(programme)
+  useEffect(() => {
+    const prev = prevProgramme.current
+    prevProgramme.current = programme
+    if (prev === undefined || prev === programme || !user || !programme) return
+    seeded.current = new Set()
+    let active = true
+    seedTerm(term).then(async (added) => {
+      if (!added || !active) return
+      const c = await db.listCourses().catch(() => null)
+      if (c && active) setCourses(c)
+    })
+    return () => {
+      active = false
+    }
+  }, [programme]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Switching to a term for the first time: add its subjects, then refresh the course list
   useEffect(() => {
@@ -153,13 +173,13 @@ export function DataProvider({ children }) {
   }
 
   // ----- Demo data -----
-  // Uses the real Term 2 subjects: adds any that are missing, then sample tasks for them.
+  // Adds sample tasks to the student's own Term 2 subjects
+  // (or adds the PGP Term 2 subjects first if they have none).
   const loadSampleData = async () => {
-    const have = (c) => courses.find((x) => termOfCourse(x) === c.term && x.name.toLowerCase() === c.name.toLowerCase())
-    const missing = SAMPLE_COURSES.filter((c) => !have(c))
-    const newCourses = missing.length ? await db.insertMany('courses', missing) : []
-    const termCourses = [...SAMPLE_COURSES.map(have).filter(Boolean), ...newCourses]
-    const newTasks = await db.insertMany('tasks', buildSampleTasks(termCourses))
+    const sampleTerm = SAMPLE_COURSES[0].term
+    const existing = courses.filter((c) => termOfCourse(c) === sampleTerm)
+    const newCourses = existing.length ? [] : await db.insertMany('courses', SAMPLE_COURSES)
+    const newTasks = await db.insertMany('tasks', buildSampleTasks([...existing, ...newCourses]))
     setCourses((list) => [...list, ...newCourses].sort(byName))
     setTasks((list) => sortTasks([...list, ...newTasks]))
     setTerm(SAMPLE_COURSES[0].term)

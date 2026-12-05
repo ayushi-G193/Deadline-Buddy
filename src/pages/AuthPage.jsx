@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { BellRing, LayoutDashboard, Users, MailCheck } from 'lucide-react'
 import Logo from '../components/Logo'
 import Spinner from '../components/Spinner'
+import { ProgrammeFields, programmeError } from '../components/ProgrammeForm'
 import { useAuth } from '../context/AuthContext'
 
 const FEATURES = [
@@ -30,7 +31,7 @@ export default function AuthPage() {
   const { signIn, signUp, sendPasswordReset } = useAuth()
   const [params] = useSearchParams()
   const [mode, setMode] = useState(params.get('forgot') ? 'forgot' : 'login') // 'login' | 'signup' | 'forgot'
-  const [form, setForm] = useState({ name: '', roll_no: '', email: '', password: '' })
+  const [form, setForm] = useState({ name: '', roll_no: '', programme: '', section: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [checkEmail, setCheckEmail] = useState(false)
   const [resetSent, setResetSent] = useState(false)
@@ -51,6 +52,7 @@ export default function AuthPage() {
     ev.preventDefault()
     setError('')
     if (isSignup && !form.name.trim()) return setError('Enter your name.')
+    if (isSignup && programmeError(form)) return setError(programmeError(form))
     if (!form.email.trim()) return setError('Enter your email.')
     if (isForgot) {
       setBusy(true)
@@ -72,6 +74,8 @@ export default function AuthPage() {
         const data = await signUp(form.email.trim(), form.password, {
           name: form.name.trim(),
           roll_no: form.roll_no.trim(),
+          programme: form.programme,
+          section: form.section || null,
         })
         // If email confirmation is switched on in Supabase, there is no session yet
         if (!data.session) setCheckEmail(true)
@@ -160,7 +164,7 @@ export default function AuthPage() {
                 {isForgot
                   ? 'Enter your email and we’ll send you a link to set a new one.'
                   : isSignup
-                    ? 'Takes 30 seconds. Then add your courses.'
+                    ? 'Takes 30 seconds. Your subjects are added for you.'
                     : 'Log in to see what’s due.'}
               </p>
 
@@ -192,6 +196,11 @@ export default function AuthPage() {
                         placeholder="e.g. PGP26/123"
                       />
                     </div>
+                    <ProgrammeFields
+                      programme={form.programme}
+                      section={form.section}
+                      onChange={(v) => setForm((f) => ({ ...f, ...v }))}
+                    />
                   </>
                 )}
                 <div>

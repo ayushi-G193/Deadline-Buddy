@@ -10,6 +10,7 @@ import {
   PartyPopper,
   BookOpen,
   X,
+  GraduationCap,
 } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
@@ -22,6 +23,7 @@ import Modal from '../components/Modal'
 import SampleDataButton from '../components/SampleDataButton'
 import TermTabs from '../components/TermTabs'
 import CourseForm from '../components/CourseForm'
+import ProgrammeForm from '../components/ProgrammeForm'
 
 const VIEWS = [
   { key: 'upcoming', label: 'Upcoming', short: 'Upcoming' },
@@ -185,87 +187,109 @@ export default function Dashboard() {
         <TermTabs />
       </section>
 
-      {/* Subjects in this term */}
-      <section className="mt-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Term {term} subjects{courses.length > 0 && <span className="font-semibold"> · {courses.length}</span>}
-          </h2>
-          {courses.length > 0 && (
-            <button
-              className="text-sm font-semibold text-indigo-600 hover:underline"
-              onClick={() => setAddingSubject(true)}
-            >
-              + Add subject
-            </button>
-          )}
-        </div>
-        {loading ? (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="card h-[88px] animate-pulse bg-slate-100/60" />
-            ))}
-          </div>
-        ) : courses.length === 0 ? (
-          <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center sm:flex-row sm:text-left">
-            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
-              <BookOpen size={20} />
+      {/* Students who signed up before programmes existed pick theirs once */}
+      {profile && !profile.programme && (
+        <section className="card mt-5 border-indigo-200 bg-indigo-50/40 p-5">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-100 text-indigo-700">
+              <GraduationCap size={20} />
             </span>
-            <div className="flex-1">
-              <p className="font-semibold text-slate-800">No subjects in Term {term} yet</p>
+            <div>
+              <h2 className="font-semibold text-slate-900">Which programme are you in?</h2>
               <p className="mt-0.5 text-sm text-slate-500">
-                Add this term&apos;s subjects, then add tasks under each one.
+                We&apos;ll add your programme&apos;s subjects, so you can start adding tasks straight away.
               </p>
             </div>
-            <button className="btn-secondary shrink-0" onClick={() => setAddingSubject(true)}>
-              <Plus size={16} /> Add subject
-            </button>
           </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
-            {courses.map((c) => {
-              const st = subjectStats[c.id] ?? { open: 0, overdue: 0 }
-              const selected = filters.course === c.id
-              return (
-                <div
-                  key={c.id}
-                  className={`card relative flex flex-col overflow-hidden transition ${
-                    selected ? 'ring-2 ring-offset-1' : 'hover:-translate-y-0.5 hover:shadow-md'
-                  }`}
-                  style={selected ? { '--tw-ring-color': c.color } : undefined}
-                >
-                  <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: c.color }} />
-                  <button
-                    onClick={() => setFilters((f) => ({ ...f, course: selected ? '' : c.id }))}
-                    className="flex-1 py-3 pl-4 pr-10 text-left"
-                    aria-pressed={selected}
-                    title={selected ? 'Show all subjects' : `Show only ${c.name}`}
-                  >
-                    <span className="block text-xs font-bold" style={{ color: c.color }}>
-                      {c.code || 'Subject'}
-                    </span>
-                    <span className="mt-0.5 line-clamp-2 block text-[13px] font-semibold leading-snug text-slate-800">
-                      {c.name}
-                    </span>
-                    <span className="mt-1.5 block text-xs text-slate-500">
-                      {st.open} open
-                      {st.overdue > 0 && <span className="font-semibold text-red-600"> · {st.overdue} overdue</span>}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => newTask(c.id)}
-                    aria-label={`Add a task for ${c.name}`}
-                    title={`Add a task for ${c.name}`}
-                    className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-slate-50 text-slate-500 transition hover:bg-indigo-600 hover:text-white"
-                  >
-                    <Plus size={16} />
-                  </button>
-                </div>
-              )
-            })}
+          <div className="mt-4 max-w-md">
+            <ProgrammeForm submitLabel="Add my subjects" />
           </div>
-        )}
-      </section>
+        </section>
+      )}
+
+      {/* Subjects in this term */}
+      {(!profile || profile.programme) && (
+        <section className="mt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Term {term} subjects{courses.length > 0 && <span className="font-semibold"> · {courses.length}</span>}
+            </h2>
+            {courses.length > 0 && (
+              <button
+                className="text-sm font-semibold text-indigo-600 hover:underline"
+                onClick={() => setAddingSubject(true)}
+              >
+                + Add subject
+              </button>
+            )}
+          </div>
+          {loading ? (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="card h-[88px] animate-pulse bg-slate-100/60" />
+              ))}
+            </div>
+          ) : courses.length === 0 ? (
+            <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center sm:flex-row sm:text-left">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+                <BookOpen size={20} />
+              </span>
+              <div className="flex-1">
+                <p className="font-semibold text-slate-800">No subjects in Term {term} yet</p>
+                <p className="mt-0.5 text-sm text-slate-500">
+                  Add this term&apos;s subjects, then add tasks under each one.
+                </p>
+              </div>
+              <button className="btn-secondary shrink-0" onClick={() => setAddingSubject(true)}>
+                <Plus size={16} /> Add subject
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+              {courses.map((c) => {
+                const st = subjectStats[c.id] ?? { open: 0, overdue: 0 }
+                const selected = filters.course === c.id
+                return (
+                  <div
+                    key={c.id}
+                    className={`card relative flex flex-col overflow-hidden transition ${
+                      selected ? 'ring-2 ring-offset-1' : 'hover:-translate-y-0.5 hover:shadow-md'
+                    }`}
+                    style={selected ? { '--tw-ring-color': c.color } : undefined}
+                  >
+                    <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: c.color }} />
+                    <button
+                      onClick={() => setFilters((f) => ({ ...f, course: selected ? '' : c.id }))}
+                      className="flex-1 py-3 pl-4 pr-10 text-left"
+                      aria-pressed={selected}
+                      title={selected ? 'Show all subjects' : `Show only ${c.name}`}
+                    >
+                      <span className="block text-xs font-bold" style={{ color: c.color }}>
+                        {c.code || 'Subject'}
+                      </span>
+                      <span className="mt-0.5 line-clamp-2 block text-[13px] font-semibold leading-snug text-slate-800">
+                        {c.name}
+                      </span>
+                      <span className="mt-1.5 block text-xs text-slate-500">
+                        {st.open} open
+                        {st.overdue > 0 && <span className="font-semibold text-red-600"> · {st.overdue} overdue</span>}
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => newTask(c.id)}
+                      aria-label={`Add a task for ${c.name}`}
+                      title={`Add a task for ${c.name}`}
+                      className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-slate-50 text-slate-500 transition hover:bg-indigo-600 hover:text-white"
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Error */}
       {error && (

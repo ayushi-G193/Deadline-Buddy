@@ -1,7 +1,11 @@
+import { useState } from 'react'
 import { NavLink, Link, Outlet } from 'react-router-dom'
-import { LayoutDashboard, BookOpen, LogOut } from 'lucide-react'
+import { LayoutDashboard, BookOpen, LogOut, GraduationCap } from 'lucide-react'
 import Logo from './Logo'
+import Modal from './Modal'
+import ProgrammeForm from './ProgrammeForm'
 import { useAuth } from '../context/AuthContext'
+import { programmeLabel } from '../lib/constants'
 
 const linkClass = ({ isActive }) =>
   `flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
@@ -11,6 +15,8 @@ const linkClass = ({ isActive }) =>
 export default function Layout() {
   const { profile, user, signOut } = useAuth()
   const name = profile?.name || user?.email
+  const [editingProgramme, setEditingProgramme] = useState(false)
+  const label = programmeLabel(profile)
 
   return (
     <div className="min-h-screen">
@@ -35,6 +41,19 @@ export default function Layout() {
           </nav>
 
           <div className="ml-auto flex items-center gap-3">
+            {label && (
+              <button
+                onClick={() => setEditingProgramme(true)}
+                title="Change programme or section"
+                className="flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700"
+              >
+                <GraduationCap size={14} />
+                <span className="hidden sm:inline">{label}</span>
+                <span className="sm:hidden">
+                  {profile.section ? `${profile.programme} ${profile.section}` : profile.programme}
+                </span>
+              </button>
+            )}
             <span className="hidden max-w-[180px] truncate text-sm text-slate-500 md:block">{name}</span>
             <button
               onClick={signOut}
@@ -51,6 +70,10 @@ export default function Layout() {
       <main className="mx-auto max-w-5xl px-4 pb-28 pt-6 sm:pb-16 sm:pt-8">
         <Outlet />
       </main>
+
+      <Modal open={editingProgramme} onClose={() => setEditingProgramme(false)} title="Your programme">
+        {editingProgramme && <ProgrammeForm onDone={() => setEditingProgramme(false)} />}
+      </Modal>
     </div>
   )
 }

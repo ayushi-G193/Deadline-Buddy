@@ -13,7 +13,7 @@ An academic deadline tracker for MBA students. It puts every assignment, quiz, p
 1. Go to [supabase.com](https://supabase.com), sign in and create a **New project**. Pick the Mumbai region if offered. Save the database password somewhere.
 2. Open **SQL Editor → New query**, paste the whole of `supabase/schema.sql`, and click **Run**. You should see "Success. No rows returned."
    This creates the `profiles`, `courses` and `tasks` tables and the security rules that let each student see only their own data.
-   Then open another **New query**, paste the whole of `supabase/terms_update.sql`, and click **Run**. This adds Terms 1–6 and the master list of subjects (Term 2's seven subjects are already in it).
+   Then open another **New query**, paste the whole of `supabase/terms_update.sql`, and click **Run**. This adds Terms 1–6, programmes (PGP sections A–H, PGP-Finance, PGP-LSM) and the master list of each programme's Term 2 subjects.
 3. Open **Authentication → Sign In / Providers → Email** and switch **Confirm email** off. Students can then log in straight after signing up, which makes testing and the demo much faster.
 4. Get your keys: click **Connect** at the top of the project (or go to **Project Settings → API Keys**) and copy:
    - the **Project URL** (looks like `https://abcd1234.supabase.co`)
@@ -89,6 +89,7 @@ From now on, every `git push` to `main` redeploys the app automatically.
 - Add, edit and delete tasks: title, course, type, due date and time, priority, weightage, submission mode, group details, notes
 - One tap to mark a task done or not done
 - Search, and filters by course, type and priority
+- **Programmes**: students pick PGP (with section A–H), PGP-Finance or PGP-LSM at signup, and their programme's subjects are added for them. The header shows e.g. "PGP · Section C"; click it to change
 - **Term 1–6 tabs**: each term has its own subjects and tasks. Subjects come from a master list (`course_catalog`) the first time a student opens a term
 - Subject cards with open and overdue counts; tap a card to see only that subject's tasks, or **+** to add a task to it
 - **Forgot password?** on the login page emails a reset link; `/reset-password` lets the student set a new one
@@ -117,7 +118,7 @@ React app (Vercel)  ──►  Supabase JS client  ──►  Supabase Auth + au
 |---|---|
 | `profiles` | One row per student: name, roll number, email. Created automatically on signup by a database trigger. |
 | `courses` | The student's subjects: term, name, short code, faculty, credits, colour |
-| `course_catalog` | Master list of subjects for each term. Every student can read it; only you can edit it, in Supabase's Table Editor |
+| `course_catalog` | Master list of subjects for each programme and term. Every student can read it; only you can edit it, in Supabase's Table Editor |
 | `tasks` | Each deadline: title, course, type, due date and time, priority, status, group details, weightage, submission mode, notes, completion time |
 
 ### Where things are in the code

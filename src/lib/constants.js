@@ -49,3 +49,14 @@ export const labelOf = (list, value) => list.find((item) => item.value === value
 export const TERMS = [1, 2, 3, 4, 5, 6]
 // The term the app opens on the first time. Change this number when a new term starts.
 export const CURRENT_TERM = 2
+
+// ---------- Programmes ----------
+// PGP has sections A–H. PGP-Finance and PGP-LSM have one section each.
+export const PROGRAMMES = [
+  { value: 'PGP', label: 'PGP', sections: ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'] },
+  { value: 'PGP-Finance', label: 'PGP-Finance', sections: [] },
+  { value: 'PGP-LSM', label: 'PGP-LSM', sections: [] },
+]
+export const sectionsOf = (programme) => PROGRAMMES.find((p) => p.value === programme)?.sections ?? []
+export const programmeLabel = (profile) =>
+  profile?.programme ? `${profile.programme}${profile.section ? ` · Section ${profile.section}` : ''}` : ''

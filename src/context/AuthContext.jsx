@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { auth, getOrCreateProfile } from '../lib/api'
+import { auth, getOrCreateProfile, updateProfile } from '../lib/api'
 
 const AuthContext = createContext(null)
 
@@ -58,6 +58,11 @@ export function AuthProvider({ children }) {
       setRecovering(false)
     },
     recovering,
+    updateProfile: async (patch) => {
+      const saved = await updateProfile(user.id, patch)
+      setProfile(saved)
+      return saved
+    },
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
