@@ -13,7 +13,7 @@ export default function SampleDataButton() {
     setLoading(true)
     try {
       await loadSampleData()
-      toast('Sample courses and tasks added')
+      toast('Sample Term 2 tasks added')
     } catch (err) {
       toast(friendlyError(err), 'error')
     } finally {

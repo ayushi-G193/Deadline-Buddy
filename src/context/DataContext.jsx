@@ -1,6 +1,7 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { db } from '../lib/api'
 import { sortTasks } from '../lib/deadline'
+import { CURRENT_TERM, TERMS } from '../lib/constants'
 import { SAMPLE_COURSES, buildSampleTasks } from '../lib/sampleData'
 import { useAuth } from './AuthContext'
 
@@ -8,8 +9,27 @@ const DataContext = createContext(null)
 
 const byName = (a, b) => a.name.localeCompare(b.name)
 
+// Courses saved before terms existed have no term; treat them as the current term
+export const termOfCourse = (course) => course?.term ?? CURRENT_TERM
+
+const TERM_KEY = 'deadlinebuddy.term'
+function savedTerm() {
+  try {
+    const t = Number(window.localStorage.getItem(TERM_KEY))
+    return TERMS.includes(t) ? t : CURRENT_TERM
+  } catch {
+    return CURRENT_TERM
+  }
+}
+
+const missingTermsSetup = (msg) =>
+  /term|course_catalog|seed_term_subjects/i.test(msg) && /column|find|exist|schema cache/i.test(msg)
+
 function friendlyError(err) {
   const msg = err?.message || 'Something went wrong'
+  if (missingTermsSetup(msg)) {
+    return 'The database needs the Terms update. Run supabase/terms_update.sql in the Supabase SQL Editor.'
+  }
   if (/does not exist|could not find the table|schema cache/i.test(msg)) {
     return `${msg}. If this is a new setup, run supabase/schema.sql in the Supabase SQL Editor.`
   }
@@ -23,11 +43,36 @@ export function DataProvider({ children }) {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [term, setTermState] = useState(savedTerm)
+  const seeded = useRef(new Set()) // terms already checked this session
+
+  const setTerm = (t) => {
+    setTermState(t)
+    try {
+      window.localStorage.setItem(TERM_KEY, String(t))
+    } catch {
+      // Private browsing: the choice just isn't remembered
+    }
+  }
+
+  // Add the term's subjects from the master list the first time a student opens it.
+  // If the database hasn't had the Terms update yet, this quietly does nothing.
+  const seedTerm = useCallback(async (t) => {
+    if (seeded.current.has(t)) return 0
+    seeded.current.add(t)
+    try {
+      return await db.seedTerm(t)
+    } catch (err) {
+      console.warn('Could not add this term’s subjects', err)
+      return 0
+    }
+  }, [])
 
   const reload = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
+      await seedTerm(term)
       const [c, t] = await Promise.all([db.listCourses(), db.listTasks()])
       setCourses(c)
       setTasks(t)
@@ -36,15 +81,30 @@ export function DataProvider({ children }) {
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    seeded.current = new Set()
     if (user) reload()
     else {
       setCourses([])
       setTasks([])
     }
   }, [user?.id, reload]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Switching to a term for the first time: add its subjects, then refresh the course list
+  useEffect(() => {
+    if (!user || loading) return
+    let active = true
+    seedTerm(term).then(async (added) => {
+      if (!added || !active) return
+      const c = await db.listCourses().catch(() => null)
+      if (c && active) setCourses(c)
+    })
+    return () => {
+      active = false
+    }
+  }, [term, user?.id, loading]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // ----- Tasks -----
   const addTask = async (row) => {
@@ -74,7 +134,7 @@ export function DataProvider({ children }) {
 
   // ----- Courses -----
   const addCourse = async (row) => {
-    const saved = await db.insert('courses', row)
+    const saved = await db.insert('courses', { term, ...row })
     setCourses((list) => [...list, saved].sort(byName))
     return saved
   }
@@ -93,19 +153,43 @@ export function DataProvider({ children }) {
   }
 
   // ----- Demo data -----
+  // Uses the real Term 2 subjects: adds any that are missing, then sample tasks for them.
   const loadSampleData = async () => {
-    const newCourses = await db.insertMany('courses', SAMPLE_COURSES)
-    const newTasks = await db.insertMany('tasks', buildSampleTasks(newCourses))
+    const have = (c) => courses.find((x) => termOfCourse(x) === c.term && x.name.toLowerCase() === c.name.toLowerCase())
+    const missing = SAMPLE_COURSES.filter((c) => !have(c))
+    const newCourses = missing.length ? await db.insertMany('courses', missing) : []
+    const termCourses = [...SAMPLE_COURSES.map(have).filter(Boolean), ...newCourses]
+    const newTasks = await db.insertMany('tasks', buildSampleTasks(termCourses))
     setCourses((list) => [...list, ...newCourses].sort(byName))
     setTasks((list) => sortTasks([...list, ...newTasks]))
+    setTerm(SAMPLE_COURSES[0].term)
   }
 
   const courseById = useMemo(() => Object.fromEntries(courses.map((c) => [c.id, c])), [courses])
+
+  // A task's term is its subject's term. Tasks with no subject show in the current term.
+  const termOfTask = useCallback(
+    (task) => (task.course_id && courseById[task.course_id] ? termOfCourse(courseById[task.course_id]) : CURRENT_TERM),
+    [courseById],
+  )
+  const termCourses = useMemo(() => courses.filter((c) => termOfCourse(c) === term), [courses, term])
+  const termTasks = useMemo(() => tasks.filter((t) => termOfTask(t) === term), [tasks, term, termOfTask])
+  const countsByTerm = useMemo(() => {
+    const counts = Object.fromEntries(TERMS.map((t) => [t, 0]))
+    for (const t of tasks) if (t.status !== 'completed') counts[termOfTask(t)]++
+    return counts
+  }, [tasks, termOfTask])
 
   const value = {
     courses,
     tasks,
     courseById,
+    term,
+    setTerm,
+    termCourses,
+    termTasks,
+    termOfTask,
+    countsByTerm,
     loading,
     error,
     reload,

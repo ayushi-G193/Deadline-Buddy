@@ -1,16 +1,16 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useData } from '../context/DataContext'
+import { useData, termOfCourse } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import { TASK_TYPES, PRIORITIES, STATUSES, SUBMISSION_MODES } from '../lib/constants'
 import { fromInputs, toDateInput, toTimeInput } from '../lib/deadline'
 import Spinner from './Spinner'
 
-function initialForm(task) {
+function initialForm(task, defaultCourseId) {
   const due = task ? new Date(task.due_at) : null
   return {
     title: task?.title ?? '',
-    course_id: task?.course_id ?? '',
+    course_id: task?.course_id ?? defaultCourseId ?? '',
     type: task?.type ?? 'assignment',
     date: due ? toDateInput(due) : '',
     time: due ? toTimeInput(due) : '23:59',
@@ -25,11 +25,14 @@ function initialForm(task) {
   }
 }
 
-export default function TaskForm({ task, onDone }) {
-  const { courses, addTask, updateTask, friendlyError } = useData()
+export default function TaskForm({ task, defaultCourseId, onDone }) {
+  const { courses: allCourses, term, termOfTask, addTask, updateTask, friendlyError } = useData()
   const toast = useToast()
   const editing = Boolean(task)
-  const [form, setForm] = useState(() => initialForm(task))
+  const [form, setForm] = useState(() => initialForm(task, defaultCourseId))
+  // Only offer subjects from the term this task belongs to
+  const formTerm = task ? termOfTask(task) : term
+  const courses = allCourses.filter((c) => termOfCourse(c) === formTerm)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
 
@@ -66,8 +69,7 @@ export default function TaskForm({ task, onDone }) {
     }
     if (editing) {
       row.status = form.status
-      row.completed_at =
-        form.status === 'completed' ? task.completed_at ?? new Date().toISOString() : null
+      row.completed_at = form.status === 'completed' ? (task.completed_at ?? new Date().toISOString()) : null
     }
 
     setSaving(true)
@@ -102,10 +104,10 @@ export default function TaskForm({ task, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="course">
-            Course
+            Subject <span className="font-normal text-slate-400">(Term {formTerm})</span>
           </label>
           <select id="course" className="input" value={form.course_id} onChange={set('course_id')}>
-            <option value="">No course</option>
+            <option value="">No subject</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.code ? `${c.code} · ${c.name}` : c.name}
@@ -128,9 +130,9 @@ export default function TaskForm({ task, onDone }) {
       </div>
       {courses.length === 0 && (
         <p className="-mt-2 text-xs text-slate-500">
-          No courses yet.{' '}
+          No subjects in Term {formTerm} yet.{' '}
           <Link to="/courses" onClick={onDone} className="font-semibold text-indigo-600 hover:underline">
-            Add your courses
+            Add this term&apos;s subjects
           </Link>{' '}
           to group tasks by subject.
         </p>
@@ -195,12 +197,7 @@ export default function TaskForm({ task, onDone }) {
           <label className="label" htmlFor="submission">
             Submit via
           </label>
-          <select
-            id="submission"
-            className="input"
-            value={form.submission_mode}
-            onChange={set('submission_mode')}
-          >
+          <select id="submission" className="input" value={form.submission_mode} onChange={set('submission_mode')}>
             <option value="">Not specified</option>
             {SUBMISSION_MODES.map((m) => (
               <option key={m} value={m}>

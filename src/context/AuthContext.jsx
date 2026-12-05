@@ -7,6 +7,8 @@ export function AuthProvider({ children }) {
   const [session, setSession] = useState(null)
   const [profile, setProfile] = useState(null)
   const [loading, setLoading] = useState(true)
+  // True after a student opens a password-reset link, until they set a new password
+  const [recovering, setRecovering] = useState(false)
 
   // Restore the session when the app opens, then listen for login / logout
   useEffect(() => {
@@ -15,7 +17,11 @@ export function AuthProvider({ children }) {
       .getSession()
       .then((s) => active && setSession(s))
       .finally(() => active && setLoading(false))
-    const unsubscribe = auth.onChange((s) => setSession(s))
+    const unsubscribe = auth.onChange((s, event) => {
+      setSession(s)
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      if (event === 'SIGNED_OUT') setRecovering(false)
+    })
     return () => {
       active = false
       unsubscribe()
@@ -46,6 +52,12 @@ export function AuthProvider({ children }) {
     signIn: auth.signIn,
     signUp: auth.signUp,
     signOut: auth.signOut,
+    sendPasswordReset: auth.sendPasswordReset,
+    updatePassword: async (password) => {
+      await auth.updatePassword(password)
+      setRecovering(false)
+    },
+    recovering,
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

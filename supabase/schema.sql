@@ -2,6 +2,7 @@
 -- DeadlineBuddy: database setup
 -- Paste this whole file into Supabase -> SQL Editor -> New query -> Run.
 -- Safe to run more than once.
+-- Then also run supabase/terms_update.sql (adds Terms 1–6 and the subject list).
 -- =====================================================================
 
 -- ---------- 1. Tables ----------

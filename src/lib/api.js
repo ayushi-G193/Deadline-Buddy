@@ -16,16 +16,19 @@ export const auth = {
     return data.session
   },
   onChange(callback) {
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => callback(session))
+    const { data } = supabase.auth.onAuthStateChange((event, session) => callback(session, event))
     return () => data.subscription.unsubscribe()
   },
-  signIn: (email, password) =>
-    supabase.auth.signInWithPassword({ email, password }).then(check),
+  signIn: (email, password) => supabase.auth.signInWithPassword({ email, password }).then(check),
   signUp: (email, password, meta) =>
     supabase.auth
       .signUp({ email, password, options: { data: meta, emailRedirectTo: window.location.origin } })
       .then(check),
   signOut: () => supabase.auth.signOut(),
+  // Emails a link that opens /reset-password, where the student picks a new password
+  sendPasswordReset: (email) =>
+    supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/reset-password` }).then(check),
+  updatePassword: (password) => supabase.auth.updateUser({ password }).then(check),
 }
 
 // ---------- Profile ----------
@@ -49,11 +52,13 @@ export const db = {
   listTasks: async () => check(await supabase.from('tasks').select('*').order('due_at')),
   insert: async (table, row) => check(await supabase.from(table).insert(row).select().single()),
   // defaultToNull: false lets the database fill its own defaults (status, is_group...) for fields a row leaves out
-  insertMany: async (table, rows) =>
-    check(await supabase.from(table).insert(rows, { defaultToNull: false }).select()),
-  update: async (table, id, patch) =>
-    check(await supabase.from(table).update(patch).eq('id', id).select().single()),
+  insertMany: async (table, rows) => check(await supabase.from(table).insert(rows, { defaultToNull: false }).select()),
+  update: async (table, id, patch) => check(await supabase.from(table).update(patch).eq('id', id).select().single()),
   remove: async (table, id) => {
     check(await supabase.from(table).delete().eq('id', id))
   },
+  // Adds the term's subjects from the master list (course_catalog) the first time a student opens it.
+  // Returns how many subjects were added.
+  seedTerm: async (term) => check(await supabase.rpc('seed_term_subjects', { p_term: term })) ?? 0,
+  listCatalog: async (term) => check(await supabase.from('course_catalog').select('*').eq('term', term).order('sort')),
 }

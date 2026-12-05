@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { BellRing, LayoutDashboard, Users, MailCheck } from 'lucide-react'
 import Logo from '../components/Logo'
 import Spinner from '../components/Spinner'
@@ -14,27 +15,36 @@ function friendlyAuthError(err) {
   const msg = err?.message || ''
   if (/invalid login credentials/i.test(msg)) return 'Wrong email or password.'
   if (/email not confirmed/i.test(msg)) return 'Please confirm your email first. Check your inbox.'
-  if (/already registered|already exists/i.test(msg)) return 'An account with this email already exists. Log in instead.'
+  if (/already registered|already exists/i.test(msg))
+    return 'An account with this email already exists. Log in instead.'
   if (/password/i.test(msg) && /6|short|weak/i.test(msg)) return 'Use a password with at least 6 characters.'
+  if (/not authorized|not allowed/i.test(msg) && /email/i.test(msg))
+    return 'We couldn’t send an email to this address yet. Ask your DeadlineBuddy admin to set up email sending.'
+  if (/rate limit|too many|security purposes/i.test(msg))
+    return 'Too many emails were sent just now. Please wait a few minutes and try again.'
   if (/failed to fetch|network/i.test(msg)) return 'Could not reach the server. Check your internet connection.'
   return msg || 'Something went wrong. Please try again.'
 }
 
 export default function AuthPage() {
-  const { signIn, signUp } = useAuth()
-  const [mode, setMode] = useState('login') // 'login' | 'signup'
+  const { signIn, signUp, sendPasswordReset } = useAuth()
+  const [params] = useSearchParams()
+  const [mode, setMode] = useState(params.get('forgot') ? 'forgot' : 'login') // 'login' | 'signup' | 'forgot'
   const [form, setForm] = useState({ name: '', roll_no: '', email: '', password: '' })
   const [error, setError] = useState('')
   const [checkEmail, setCheckEmail] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
   const [busy, setBusy] = useState(false)
 
   const isSignup = mode === 'signup'
+  const isForgot = mode === 'forgot'
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }))
 
   function switchMode(next) {
     setMode(next)
     setError('')
     setCheckEmail(false)
+    setResetSent(false)
   }
 
   async function handleSubmit(ev) {
@@ -42,6 +52,18 @@ export default function AuthPage() {
     setError('')
     if (isSignup && !form.name.trim()) return setError('Enter your name.')
     if (!form.email.trim()) return setError('Enter your email.')
+    if (isForgot) {
+      setBusy(true)
+      try {
+        await sendPasswordReset(form.email.trim())
+        setResetSent(true)
+      } catch (err) {
+        setError(friendlyAuthError(err))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
     if (form.password.length < 6) return setError('Use a password with at least 6 characters.')
 
     setBusy(true)
@@ -77,8 +99,8 @@ export default function AuthPage() {
             One dashboard.
           </h1>
           <p className="mt-4 text-indigo-100">
-            Stop digging through WhatsApp groups, emails and notes to find out what&apos;s due. DeadlineBuddy keeps
-            your whole term in one view.
+            Stop digging through WhatsApp groups, emails and notes to find out what&apos;s due. DeadlineBuddy keeps your
+            whole term in one view.
           </p>
           <ul className="mt-8 space-y-4">
             {FEATURES.map(({ icon: Icon, text }) => (
@@ -102,7 +124,21 @@ export default function AuthPage() {
             <p className="mt-3 text-sm text-slate-500">Every deadline. One dashboard.</p>
           </div>
 
-          {checkEmail ? (
+          {resetSent ? (
+            <div className="card p-6 text-center">
+              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-50 text-indigo-600">
+                <MailCheck size={22} />
+              </span>
+              <h2 className="mt-4 text-lg font-semibold text-slate-900">Check your inbox</h2>
+              <p className="mt-2 text-sm text-slate-500">
+                If <strong>{form.email}</strong> has a DeadlineBuddy account, we&apos;ve sent it a link to reset the
+                password. It can take a minute, so check your spam folder too.
+              </p>
+              <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
+                Back to log in
+              </button>
+            </div>
+          ) : checkEmail ? (
             <div className="card p-6 text-center">
               <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-50 text-indigo-600">
                 <MailCheck size={22} />
@@ -118,10 +154,14 @@ export default function AuthPage() {
           ) : (
             <>
               <h2 className="text-2xl font-bold tracking-tight text-slate-900">
-                {isSignup ? 'Create your account' : 'Welcome back'}
+                {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
               </h2>
               <p className="mt-1.5 text-sm text-slate-500">
-                {isSignup ? 'Takes 30 seconds. Then add your courses.' : 'Log in to see what’s due.'}
+                {isForgot
+                  ? 'Enter your email and we’ll send you a link to set a new one.'
+                  : isSignup
+                    ? 'Takes 30 seconds. Then add your courses.'
+                    : 'Log in to see what’s due.'}
               </p>
 
               <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
@@ -168,20 +208,33 @@ export default function AuthPage() {
                     placeholder="you@college.edu"
                   />
                 </div>
-                <div>
-                  <label className="label" htmlFor="password">
-                    Password
-                  </label>
-                  <input
-                    id="password"
-                    type="password"
-                    className="input"
-                    autoComplete={isSignup ? 'new-password' : 'current-password'}
-                    value={form.password}
-                    onChange={set('password')}
-                    placeholder="At least 6 characters"
-                  />
-                </div>
+                {!isForgot && (
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <label className="label mb-0" htmlFor="password">
+                        Password
+                      </label>
+                      {!isSignup && (
+                        <button
+                          type="button"
+                          className="text-xs font-semibold text-indigo-600 hover:underline"
+                          onClick={() => switchMode('forgot')}
+                        >
+                          Forgot password?
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      id="password"
+                      type="password"
+                      className="input"
+                      autoComplete={isSignup ? 'new-password' : 'current-password'}
+                      value={form.password}
+                      onChange={set('password')}
+                      placeholder="At least 6 characters"
+                    />
+                  </div>
+                )}
 
                 {error && (
                   <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>
@@ -189,19 +242,28 @@ export default function AuthPage() {
 
                 <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
                   {busy && <Spinner className="h-4 w-4 border-white/40 border-t-white" />}
-                  {isSignup ? 'Create account' : 'Log in'}
+                  {isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Log in'}
                 </button>
               </form>
 
-              <p className="mt-6 text-center text-sm text-slate-500">
-                {isSignup ? 'Already have an account?' : 'New to DeadlineBuddy?'}{' '}
-                <button
-                  className="font-semibold text-indigo-600 hover:underline"
-                  onClick={() => switchMode(isSignup ? 'login' : 'signup')}
-                >
-                  {isSignup ? 'Log in' : 'Create an account'}
-                </button>
-              </p>
+              {isForgot ? (
+                <p className="mt-6 text-center text-sm text-slate-500">
+                  Remembered it?{' '}
+                  <button className="font-semibold text-indigo-600 hover:underline" onClick={() => switchMode('login')}>
+                    Back to log in
+                  </button>
+                </p>
+              ) : (
+                <p className="mt-6 text-center text-sm text-slate-500">
+                  {isSignup ? 'Already have an account?' : 'New to DeadlineBuddy?'}{' '}
+                  <button
+                    className="font-semibold text-indigo-600 hover:underline"
+                    onClick={() => switchMode(isSignup ? 'login' : 'signup')}
+                  >
+                    {isSignup ? 'Log in' : 'Create an account'}
+                  </button>
+                </p>
+              )}
             </>
           )}
         </div>

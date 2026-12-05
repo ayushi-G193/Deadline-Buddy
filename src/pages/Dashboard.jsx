@@ -1,22 +1,27 @@
-import { useMemo, useState } from 'react'
-import { Plus, Search, AlertTriangle, CalendarClock, CalendarRange, CheckCircle2, RotateCw, PartyPopper } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Plus,
+  Search,
+  AlertTriangle,
+  CalendarClock,
+  CalendarRange,
+  CheckCircle2,
+  RotateCw,
+  PartyPopper,
+  BookOpen,
+  X,
+} from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useNow } from '../hooks/useNow'
-import {
-  isDone,
-  isDueNext7Days,
-  isDueToday,
-  isOverdue,
-  sectionOf,
-  SECTION_ORDER,
-  weekProgress,
-} from '../lib/deadline'
+import { isDone, isDueNext7Days, isDueToday, isOverdue, sectionOf, SECTION_ORDER, weekProgress } from '../lib/deadline'
 import { TASK_TYPES, PRIORITIES } from '../lib/constants'
 import TaskCard from '../components/TaskCard'
 import TaskForm from '../components/TaskForm'
 import Modal from '../components/Modal'
 import SampleDataButton from '../components/SampleDataButton'
+import TermTabs from '../components/TermTabs'
+import CourseForm from '../components/CourseForm'
 
 const VIEWS = [
   { key: 'upcoming', label: 'Upcoming', short: 'Upcoming' },
@@ -43,11 +48,41 @@ function matchesView(task, view, now) {
 
 export default function Dashboard() {
   const { profile } = useAuth()
-  const { tasks, courses, courseById, loading, error, reload } = useData()
+  const {
+    tasks: allTasks,
+    termTasks: tasks,
+    termCourses: courses,
+    courseById,
+    term,
+    loading,
+    error,
+    reload,
+  } = useData()
   const now = useNow()
   const [view, setView] = useState('upcoming')
   const [filters, setFilters] = useState(EMPTY_FILTERS)
   const [editing, setEditing] = useState(undefined) // undefined = closed, null = new task, object = edit
+  const [presetCourse, setPresetCourse] = useState('') // subject picked when adding from a subject card
+  const [addingSubject, setAddingSubject] = useState(false)
+
+  // A new term starts with no subject filter
+  useEffect(() => setFilters((f) => ({ ...f, course: '' })), [term])
+
+  const newTask = (courseId = '') => {
+    setPresetCourse(courseId)
+    setEditing(null)
+  }
+
+  const subjectStats = useMemo(() => {
+    const map = {}
+    for (const t of tasks) {
+      if (!t.course_id) continue
+      const s = (map[t.course_id] ??= { open: 0, overdue: 0 })
+      if (isOverdue(t, now)) s.overdue++
+      else if (!isDone(t)) s.open++
+    }
+    return map
+  }, [tasks, now])
 
   const stats = useMemo(
     () => ({
@@ -93,10 +128,38 @@ export default function Dashboard() {
   const pct = progress.total ? Math.round((progress.done / progress.total) * 100) : 0
 
   const SUMMARY = [
-    { key: 'today', label: 'Due today', value: stats.today, icon: CalendarClock, tone: 'text-amber-600 bg-amber-50', goTo: 'upcoming' },
-    { key: 'week', label: 'Next 7 days', value: stats.week, icon: CalendarRange, tone: 'text-indigo-600 bg-indigo-50', goTo: 'upcoming' },
-    { key: 'overdue', label: 'Overdue', value: stats.overdue, icon: AlertTriangle, tone: 'text-red-600 bg-red-50', goTo: 'overdue' },
-    { key: 'done', label: 'Completed', value: stats.done, icon: CheckCircle2, tone: 'text-emerald-600 bg-emerald-50', goTo: 'completed' },
+    {
+      key: 'today',
+      label: 'Due today',
+      value: stats.today,
+      icon: CalendarClock,
+      tone: 'text-amber-600 bg-amber-50',
+      goTo: 'upcoming',
+    },
+    {
+      key: 'week',
+      label: 'Next 7 days',
+      value: stats.week,
+      icon: CalendarRange,
+      tone: 'text-indigo-600 bg-indigo-50',
+      goTo: 'upcoming',
+    },
+    {
+      key: 'overdue',
+      label: 'Overdue',
+      value: stats.overdue,
+      icon: AlertTriangle,
+      tone: 'text-red-600 bg-red-50',
+      goTo: 'overdue',
+    },
+    {
+      key: 'done',
+      label: 'Completed',
+      value: stats.done,
+      icon: CheckCircle2,
+      tone: 'text-emerald-600 bg-emerald-50',
+      goTo: 'completed',
+    },
   ]
 
   return (
@@ -112,10 +175,97 @@ export default function Dashboard() {
             {firstName ? `, ${firstName}` : ''}
           </h1>
         </div>
-        <button className="btn-primary hidden sm:inline-flex" onClick={() => setEditing(null)}>
+        <button className="btn-primary hidden sm:inline-flex" onClick={() => newTask()}>
           <Plus size={18} /> Add task
         </button>
       </div>
+
+      {/* Terms */}
+      <section className="mt-6">
+        <TermTabs />
+      </section>
+
+      {/* Subjects in this term */}
+      <section className="mt-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Term {term} subjects{courses.length > 0 && <span className="font-semibold"> · {courses.length}</span>}
+          </h2>
+          {courses.length > 0 && (
+            <button
+              className="text-sm font-semibold text-indigo-600 hover:underline"
+              onClick={() => setAddingSubject(true)}
+            >
+              + Add subject
+            </button>
+          )}
+        </div>
+        {loading ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="card h-[88px] animate-pulse bg-slate-100/60" />
+            ))}
+          </div>
+        ) : courses.length === 0 ? (
+          <div className="card flex flex-col items-center gap-3 px-6 py-8 text-center sm:flex-row sm:text-left">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600">
+              <BookOpen size={20} />
+            </span>
+            <div className="flex-1">
+              <p className="font-semibold text-slate-800">No subjects in Term {term} yet</p>
+              <p className="mt-0.5 text-sm text-slate-500">
+                Add this term&apos;s subjects, then add tasks under each one.
+              </p>
+            </div>
+            <button className="btn-secondary shrink-0" onClick={() => setAddingSubject(true)}>
+              <Plus size={16} /> Add subject
+            </button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+            {courses.map((c) => {
+              const st = subjectStats[c.id] ?? { open: 0, overdue: 0 }
+              const selected = filters.course === c.id
+              return (
+                <div
+                  key={c.id}
+                  className={`card relative flex flex-col overflow-hidden transition ${
+                    selected ? 'ring-2 ring-offset-1' : 'hover:-translate-y-0.5 hover:shadow-md'
+                  }`}
+                  style={selected ? { '--tw-ring-color': c.color } : undefined}
+                >
+                  <span className="absolute inset-y-0 left-0 w-1.5" style={{ backgroundColor: c.color }} />
+                  <button
+                    onClick={() => setFilters((f) => ({ ...f, course: selected ? '' : c.id }))}
+                    className="flex-1 py-3 pl-4 pr-10 text-left"
+                    aria-pressed={selected}
+                    title={selected ? 'Show all subjects' : `Show only ${c.name}`}
+                  >
+                    <span className="block text-xs font-bold" style={{ color: c.color }}>
+                      {c.code || 'Subject'}
+                    </span>
+                    <span className="mt-0.5 line-clamp-2 block text-[13px] font-semibold leading-snug text-slate-800">
+                      {c.name}
+                    </span>
+                    <span className="mt-1.5 block text-xs text-slate-500">
+                      {st.open} open
+                      {st.overdue > 0 && <span className="font-semibold text-red-600"> · {st.overdue} overdue</span>}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => newTask(c.id)}
+                    aria-label={`Add a task for ${c.name}`}
+                    title={`Add a task for ${c.name}`}
+                    className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-lg bg-slate-50 text-slate-500 transition hover:bg-indigo-600 hover:text-white"
+                  >
+                    <Plus size={16} />
+                  </button>
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </section>
 
       {/* Error */}
       {error && (
@@ -139,9 +289,7 @@ export default function Dashboard() {
               <Icon size={20} />
             </span>
             <span>
-              <span className="block text-2xl font-bold leading-none text-slate-900">
-                {loading ? '–' : value}
-              </span>
+              <span className="block text-2xl font-bold leading-none text-slate-900">{loading ? '–' : value}</span>
               <span className="mt-1 block text-xs font-medium text-slate-500">{label}</span>
             </span>
           </button>
@@ -153,9 +301,7 @@ export default function Dashboard() {
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold text-slate-800">This week&apos;s progress</span>
           <span className="text-slate-500">
-            {progress.total === 0
-              ? 'Nothing due this week'
-              : `${progress.done} of ${progress.total} done · ${pct}%`}
+            {progress.total === 0 ? 'Nothing due this week' : `${progress.done} of ${progress.total} done · ${pct}%`}
           </span>
         </div>
         <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-slate-100">
@@ -209,7 +355,7 @@ export default function Dashboard() {
             onChange={(e) => setFilters((f) => ({ ...f, course: e.target.value }))}
             aria-label="Filter by course"
           >
-            <option value="">All courses</option>
+            <option value="">All subjects</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.code || c.name}
@@ -245,6 +391,18 @@ export default function Dashboard() {
         </div>
       </section>
 
+      {filters.course && courseById[filters.course] && (
+        <div className="mt-4 flex items-center gap-2 text-sm text-slate-600">
+          Showing <strong className="text-slate-900">{courseById[filters.course].name}</strong>
+          <button
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-200"
+            onClick={() => setFilters((f) => ({ ...f, course: '' }))}
+          >
+            <X size={12} /> All subjects
+          </button>
+        </div>
+      )}
+
       {/* Task list */}
       <section className="mt-6 space-y-8">
         {loading ? (
@@ -258,16 +416,18 @@ export default function Dashboard() {
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">
               <CalendarClock size={26} />
             </span>
-            <h2 className="mt-4 text-lg font-semibold text-slate-900">No deadlines yet</h2>
+            <h2 className="mt-4 text-lg font-semibold text-slate-900">No deadlines in Term {term} yet</h2>
             <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-              Add your first assignment, quiz, presentation or exam. Or load sample data to see how DeadlineBuddy
-              works.
+              {courses.length > 0
+                ? 'Tap + on a subject above to add its first assignment, quiz, presentation or exam.'
+                : 'Add your first assignment, quiz, presentation or exam.'}
+              {allTasks.length === 0 && ' Or load sample data to see how DeadlineBuddy works.'}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
-              <button className="btn-primary" onClick={() => setEditing(null)}>
+              <button className="btn-primary" onClick={() => newTask()}>
                 <Plus size={18} /> Add your first task
               </button>
-              <SampleDataButton />
+              {allTasks.length === 0 && <SampleDataButton />}
             </div>
           </div>
         ) : sections.length === 0 ? (
@@ -319,15 +479,25 @@ export default function Dashboard() {
 
       {/* Floating add button on phones */}
       <button
-        onClick={() => setEditing(null)}
+        onClick={() => newTask()}
         aria-label="Add task"
         className="fixed bottom-6 right-5 z-40 grid h-14 w-14 place-items-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-300 transition active:scale-95 sm:hidden"
       >
         <Plus size={26} />
       </button>
 
-      <Modal open={editing !== undefined} onClose={() => setEditing(undefined)} title={editing ? 'Edit task' : 'Add a task'}>
-        {editing !== undefined && <TaskForm task={editing} onDone={() => setEditing(undefined)} />}
+      <Modal
+        open={editing !== undefined}
+        onClose={() => setEditing(undefined)}
+        title={editing ? 'Edit task' : 'Add a task'}
+      >
+        {editing !== undefined && (
+          <TaskForm task={editing} defaultCourseId={presetCourse} onDone={() => setEditing(undefined)} />
+        )}
+      </Modal>
+
+      <Modal open={addingSubject} onClose={() => setAddingSubject(false)} title={`Add a Term ${term} subject`}>
+        {addingSubject && <CourseForm course={null} onDone={() => setAddingSubject(false)} />}
       </Modal>
     </div>
   )

@@ -30,7 +30,7 @@ export default function Layout() {
               <LayoutDashboard size={16} /> Dashboard
             </NavLink>
             <NavLink to="/courses" className={linkClass}>
-              <BookOpen size={16} /> Courses
+              <BookOpen size={16} /> Subjects
             </NavLink>
           </nav>
 

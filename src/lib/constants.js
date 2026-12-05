@@ -44,3 +44,8 @@ export const PRIORITY_STYLES = {
 }
 
 export const labelOf = (list, value) => list.find((item) => item.value === value)?.label ?? value
+
+// ---------- Terms ----------
+export const TERMS = [1, 2, 3, 4, 5, 6]
+// The term the app opens on the first time. Change this number when a new term starts.
+export const CURRENT_TERM = 2

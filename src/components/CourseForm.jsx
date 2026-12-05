@@ -1,16 +1,17 @@
 import { useState } from 'react'
 import { Check } from 'lucide-react'
-import { useData } from '../context/DataContext'
+import { useData, termOfCourse } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
-import { COURSE_COLORS } from '../lib/constants'
+import { COURSE_COLORS, TERMS } from '../lib/constants'
 import Spinner from './Spinner'
 
 export default function CourseForm({ course, onDone }) {
-  const { courses, addCourse, updateCourse, friendlyError } = useData()
+  const { courses, term, addCourse, updateCourse, friendlyError } = useData()
   const toast = useToast()
   const editing = Boolean(course)
   const [form, setForm] = useState({
     name: course?.name ?? '',
+    term: course ? termOfCourse(course) : term,
     code: course?.code ?? '',
     faculty: course?.faculty ?? '',
     credits: course?.credits ?? '',
@@ -24,7 +25,7 @@ export default function CourseForm({ course, onDone }) {
   async function handleSubmit(ev) {
     ev.preventDefault()
     if (!form.name.trim()) {
-      setError('Enter the course name')
+      setError('Enter the subject name')
       return
     }
     const row = {
@@ -33,12 +34,13 @@ export default function CourseForm({ course, onDone }) {
       faculty: form.faculty.trim() || null,
       credits: form.credits === '' ? null : Number(form.credits),
       color: form.color,
+      term: Number(form.term),
     }
     setSaving(true)
     try {
       if (editing) await updateCourse(course.id, row)
       else await addCourse(row)
-      toast(editing ? 'Course updated' : 'Course added')
+      toast(editing ? 'Subject updated' : 'Subject added')
       onDone()
     } catch (err) {
       toast(friendlyError(err), 'error')
@@ -50,13 +52,13 @@ export default function CourseForm({ course, onDone }) {
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label className="label" htmlFor="cname">
-          Course name <span className="text-red-500">*</span>
+          Subject name <span className="text-red-500">*</span>
         </label>
         <input
           id="cname"
           autoFocus
           className={`input ${error ? 'input-error' : ''}`}
-          placeholder="e.g. Marketing Management"
+          placeholder="e.g. Information Systems"
           value={form.name}
           onChange={(e) => {
             setError('')
@@ -66,7 +68,19 @@ export default function CourseForm({ course, onDone }) {
         {error && <p className="field-error">{error}</p>}
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-3 gap-3">
+        <div>
+          <label className="label" htmlFor="cterm">
+            Term
+          </label>
+          <select id="cterm" className="input" value={form.term} onChange={set('term')}>
+            {TERMS.map((t) => (
+              <option key={t} value={t}>
+                Term {t}
+              </option>
+            ))}
+          </select>
+        </div>
         <div>
           <label className="label" htmlFor="ccode">
             Short code
@@ -129,7 +143,7 @@ export default function CourseForm({ course, onDone }) {
         </button>
         <button type="submit" className="btn-primary" disabled={saving}>
           {saving && <Spinner className="h-4 w-4 border-white/40 border-t-white" />}
-          {editing ? 'Save changes' : 'Add course'}
+          {editing ? 'Save changes' : 'Add subject'}
         </button>
       </div>
     </form>

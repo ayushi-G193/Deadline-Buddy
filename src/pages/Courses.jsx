@@ -7,9 +7,10 @@ import { isDone, isOverdue } from '../lib/deadline'
 import Modal from '../components/Modal'
 import CourseForm from '../components/CourseForm'
 import SampleDataButton from '../components/SampleDataButton'
+import TermTabs from '../components/TermTabs'
 
 export default function Courses() {
-  const { courses, tasks, loading, error, reload, deleteCourse, friendlyError } = useData()
+  const { termCourses: courses, tasks, term, loading, error, reload, deleteCourse, friendlyError } = useData()
   const toast = useToast()
   const now = useNow()
   const [editing, setEditing] = useState(undefined) // undefined = closed, null = new, object = edit
@@ -27,13 +28,11 @@ export default function Courses() {
   }, [tasks, now])
 
   async function handleDelete(course) {
-    const ok = window.confirm(
-      `Delete "${course.name}"? Its tasks will stay on your dashboard, just without a course.`,
-    )
+    const ok = window.confirm(`Delete "${course.name}"? Its tasks will stay on your dashboard, just without a subject.`)
     if (!ok) return
     try {
       await deleteCourse(course.id)
-      toast('Course deleted')
+      toast('Subject deleted')
     } catch (err) {
       toast(friendlyError(err), 'error')
     }
@@ -43,17 +42,21 @@ export default function Courses() {
     <div>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Courses</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Subjects</h1>
           <p className="mt-1 text-sm text-slate-500">
             {courses.length === 0
-              ? 'Add the courses you’re taking this term.'
-              : `${courses.length} course${courses.length === 1 ? '' : 's'} this term`}
+              ? `Add the subjects you’re taking in Term ${term}.`
+              : `${courses.length} subject${courses.length === 1 ? '' : 's'} in Term ${term}`}
           </p>
         </div>
         <button className="btn-primary" onClick={() => setEditing(null)}>
-          <Plus size={18} /> <span className="hidden sm:inline">Add course</span>
+          <Plus size={18} /> <span className="hidden sm:inline">Add subject</span>
           <span className="sm:hidden">Add</span>
         </button>
+      </div>
+
+      <div className="mt-6">
+        <TermTabs showCounts={false} />
       </div>
 
       {error && (
@@ -77,15 +80,15 @@ export default function Courses() {
             <span className="grid h-14 w-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">
               <BookOpen size={26} />
             </span>
-            <h2 className="mt-4 text-lg font-semibold text-slate-900">No courses yet</h2>
+            <h2 className="mt-4 text-lg font-semibold text-slate-900">No subjects in Term {term} yet</h2>
             <p className="mt-1.5 max-w-sm text-sm text-slate-500">
-              Add each course once, then link tasks to it. Each course gets its own colour on the dashboard.
+              Add each subject once, then add tasks under it. Each subject gets its own colour on the dashboard.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <button className="btn-primary" onClick={() => setEditing(null)}>
-                <Plus size={18} /> Add a course
+                <Plus size={18} /> Add a subject
               </button>
-              <SampleDataButton />
+              {term === 2 && <SampleDataButton />}
             </div>
           </div>
         ) : (
@@ -167,7 +170,7 @@ export default function Courses() {
       <Modal
         open={editing !== undefined}
         onClose={() => setEditing(undefined)}
-        title={editing ? 'Edit course' : 'Add a course'}
+        title={editing ? 'Edit subject' : `Add a Term ${term} subject`}
       >
         {editing !== undefined && <CourseForm course={editing} onDone={() => setEditing(undefined)} />}
       </Modal>
