@@ -158,3 +158,4 @@ vercel.json                Makes page refreshes on /courses work on Vercel
 | Reset link opens the dashboard instead of the new-password page | Add `https://your-link.vercel.app/**` under Redirect URLs (Step 5). |
 | App stops working after a week of no use | Free Supabase projects pause when inactive. Open the Supabase dashboard and click **Restore**, and open the app a day before the demo to check. |
 
+
