@@ -139,3 +139,4 @@ vercel.json                Makes page refreshes on /courses work on Vercel
 | 404 when refreshing a page on Vercel | Make sure `vercel.json` was pushed to GitHub. |
 | Confirmation email links point to localhost | Set the Site URL and Redirect URLs (Step 5). |
 | App stops working after a week of no use | Free Supabase projects pause when inactive. Open the Supabase dashboard and click **Restore**, and open the app a day before the demo to check. |
+
