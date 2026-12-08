@@ -1,38 +1,31 @@
 import { useData } from '../context/DataContext'
-import { TERMS, CURRENT_TERM } from '../lib/constants'
+import { TERMS } from '../lib/constants'
 
-// Term 1 … Term 6. The number badge shows how many tasks are still open in that term.
+// Term 1 to 6. A dot means that term still has open tasks.
 export default function TermTabs({ showCounts = true }) {
   const { term, setTerm, countsByTerm } = useData()
 
   return (
-    <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-      <div role="tablist" aria-label="Terms" className="flex min-w-max gap-1.5 sm:min-w-0">
+    <div className="flex items-center gap-2.5">
+      <span className="text-base font-medium text-ink-soft">Term</span>
+      <div role="group" aria-label="Terms" className="flex rounded-full bg-white p-1">
         {TERMS.map((t) => {
           const active = t === term
           const open = countsByTerm[t] ?? 0
           return (
             <button
               key={t}
-              role="tab"
-              aria-selected={active}
+              aria-pressed={active}
+              aria-label={`Term ${t}${open ? `, ${open} open` : ''}`}
+              title={open ? `${open} open in Term ${t}` : `Term ${t}`}
               onClick={() => setTerm(t)}
-              className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-2 text-sm font-semibold transition sm:px-4 ${
-                active
-                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-sm shadow-indigo-200'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:text-indigo-700'
+              className={`font-display relative grid h-9 w-9 place-items-center rounded-full pt-0.5 text-lg leading-none font-bold transition-colors sm:w-10 ${
+                active ? 'bg-ink text-white' : 'text-ink-soft hover:bg-wall'
               }`}
             >
-              Term {t}
-              {showCounts && open > 0 && (
-                <span
-                  className={`rounded-full px-1.5 text-xs ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'}`}
-                >
-                  {open}
-                </span>
-              )}
-              {t === CURRENT_TERM && !active && (
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" title="Current term" />
+              {t}
+              {showCounts && open > 0 && !active && (
+                <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-leaf" />
               )}
             </button>
           )

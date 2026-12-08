@@ -6,14 +6,14 @@ export default function SetupNeeded() {
     <div className="grid min-h-screen place-items-center px-5">
       <div className="card max-w-lg p-8">
         <Logo />
-        <h1 className="mt-6 text-xl font-bold text-slate-900">Connect Supabase to finish setup</h1>
-        <p className="mt-2 text-sm text-slate-600">
+        <h1 className="mt-6 title text-2xl">Connect Supabase to finish setup</h1>
+        <p className="mt-2 text-base text-ink-soft">
           The app can&apos;t find its Supabase keys. Add these two environment variables, then redeploy:
         </p>
-        <pre className="mt-4 overflow-x-auto rounded-xl bg-slate-900 p-4 text-xs text-slate-100">
+        <pre className="mt-4 overflow-x-auto rounded-xl bg-ink p-4 text-[15px] text-white">
           VITE_SUPABASE_URL{'\n'}VITE_SUPABASE_ANON_KEY
         </pre>
-        <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-slate-600">
+        <ul className="mt-4 list-disc space-y-1 pl-5 text-base text-ink-soft">
           <li>
             <strong>On Vercel:</strong> Project → Settings → Environment Variables, then redeploy.
           </li>

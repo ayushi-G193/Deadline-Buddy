@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource-variable/anek-latin": "^5.3.1",
+    "@fontsource-variable/baloo-chettan-2": "^5.3.1",
     "@supabase/supabase-js": "^2.120.0",
     "lucide-react": "^1.87.0",
     "react": "^19.3.1",

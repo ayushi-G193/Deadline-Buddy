@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { BellRing, LayoutDashboard, Users, MailCheck } from 'lucide-react'
+import Buddy from '../components/Buddy'
 import Logo from '../components/Logo'
 import Spinner from '../components/Spinner'
 import { ProgrammeFields, programmeError } from '../components/ProgrammeForm'
 import { useAuth } from '../context/AuthContext'
 
-const FEATURES = [
-  { icon: LayoutDashboard, text: 'Every assignment, quiz, presentation and exam in one place' },
-  { icon: BellRing, text: 'Live countdowns and colour-coded urgency, so nothing slips' },
-  { icon: Users, text: 'Track group work alongside your individual tasks' },
+// Buddy's four moods double as the guide to the colours in the app
+const MOODS = [
+  { mood: 'later', level: 1, text: 'Days to go' },
+  { mood: 'soon', level: 0.45, text: 'Under 3 days' },
+  { mood: 'urgent', level: 0.14, text: 'Under 24 hours' },
+  { mood: 'overdue', level: 0, text: 'Overdue' },
 ]
 
 function friendlyAuthError(err) {
@@ -92,49 +94,39 @@ export default function AuthPage() {
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
-      <aside className="relative hidden overflow-hidden bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 p-12 text-white lg:flex lg:flex-col">
-        <div className="absolute -right-24 -top-24 h-80 w-80 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-32 -left-16 h-96 w-96 rounded-full bg-violet-400/20 blur-3xl" />
+      <aside className="hidden flex-col justify-between bg-leaf p-10 text-white lg:flex xl:p-14">
         <Logo light />
-        <div className="relative mt-auto max-w-md">
-          <h1 className="text-4xl font-bold leading-tight tracking-tight">
-            Every deadline.
-            <br />
-            One dashboard.
+        <div>
+          <h1 className="font-display max-w-[11ch] text-6xl leading-[0.98] font-extrabold xl:text-[5.25rem]">
+            Know what’s due before the chai goes cold
           </h1>
-          <p className="mt-4 text-indigo-100">
-            Stop digging through WhatsApp groups, emails and notes to find out what&apos;s due. DeadlineBuddy keeps your
-            whole term in one view.
+          <p className="mt-5 max-w-md text-xl leading-snug">
+            Every assignment, quiz, presentation and exam in one place, instead of five WhatsApp groups.
           </p>
-          <ul className="mt-8 space-y-4">
-            {FEATURES.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-start gap-3 text-sm text-indigo-50">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white/15">
-                  <Icon size={16} />
-                </span>
-                <span className="pt-1.5">{text}</span>
-              </li>
-            ))}
-          </ul>
         </div>
-        <p className="relative mt-auto pt-10 text-xs text-indigo-200">Built for MBA students.</p>
+        <ul className="grid grid-cols-4 gap-4">
+          {MOODS.map(({ mood, level, text }) => (
+            <li key={mood}>
+              <Buddy mood={mood} level={level} className="h-28 w-auto xl:h-36" />
+              <p className="mt-2 text-base font-medium">{text}</p>
+            </li>
+          ))}
+        </ul>
       </aside>
 
       {/* Form */}
-      <main className="flex items-center justify-center px-5 py-10">
+      <main className="flex items-center bg-white justify-center px-5 py-10">
         <div className="w-full max-w-sm">
           <div className="mb-8 lg:hidden">
             <Logo />
-            <p className="mt-3 text-sm text-slate-500">Every deadline. One dashboard.</p>
+            <p className="title mt-4 text-3xl">Know what’s due before the chai goes cold</p>
           </div>
 
           {resetSent ? (
-            <div className="card p-6 text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-50 text-indigo-600">
-                <MailCheck size={22} />
-              </span>
-              <h2 className="mt-4 text-lg font-semibold text-slate-900">Check your inbox</h2>
-              <p className="mt-2 text-sm text-slate-500">
+            <div className="text-center">
+              <Buddy mood="clear" level={1} className="mx-auto h-28 w-auto text-ink-faint" />
+              <h2 className="mt-4 title text-2xl">Check your inbox</h2>
+              <p className="mt-2 text-base text-ink-soft">
                 If <strong>{form.email}</strong> has a DeadlineBuddy account, we&apos;ve sent it a link to reset the
                 password. It can take a minute, so check your spam folder too.
               </p>
@@ -143,12 +135,10 @@ export default function AuthPage() {
               </button>
             </div>
           ) : checkEmail ? (
-            <div className="card p-6 text-center">
-              <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-indigo-50 text-indigo-600">
-                <MailCheck size={22} />
-              </span>
-              <h2 className="mt-4 text-lg font-semibold text-slate-900">Check your inbox</h2>
-              <p className="mt-2 text-sm text-slate-500">
+            <div className="text-center">
+              <Buddy mood="clear" level={1} className="mx-auto h-28 w-auto text-ink-faint" />
+              <h2 className="mt-4 title text-2xl">Check your inbox</h2>
+              <p className="mt-2 text-base text-ink-soft">
                 We sent a confirmation link to <strong>{form.email}</strong>. Click it, then come back and log in.
               </p>
               <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
@@ -157,10 +147,10 @@ export default function AuthPage() {
             </div>
           ) : (
             <>
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900">
+              <h2 className="title text-3xl">
                 {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
               </h2>
-              <p className="mt-1.5 text-sm text-slate-500">
+              <p className="mt-1.5 text-base text-ink-soft">
                 {isForgot
                   ? 'Enter your email and we’ll send you a link to set a new one.'
                   : isSignup
@@ -186,7 +176,7 @@ export default function AuthPage() {
                     </div>
                     <div>
                       <label className="label" htmlFor="roll">
-                        Roll number <span className="font-normal text-slate-400">(optional)</span>
+                        Roll number <span className="font-normal text-ink-faint">(optional)</span>
                       </label>
                       <input
                         id="roll"
@@ -226,7 +216,7 @@ export default function AuthPage() {
                       {!isSignup && (
                         <button
                           type="button"
-                          className="text-xs font-semibold text-indigo-600 hover:underline"
+                          className="text-[15px] text-link"
                           onClick={() => switchMode('forgot')}
                         >
                           Forgot password?
@@ -246,7 +236,7 @@ export default function AuthPage() {
                 )}
 
                 {error && (
-                  <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>
+                  <p className="notice-error">{error}</p>
                 )}
 
                 <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
@@ -256,17 +246,17 @@ export default function AuthPage() {
               </form>
 
               {isForgot ? (
-                <p className="mt-6 text-center text-sm text-slate-500">
+                <p className="mt-6 text-center text-base text-ink-soft">
                   Remembered it?{' '}
-                  <button className="font-semibold text-indigo-600 hover:underline" onClick={() => switchMode('login')}>
+                  <button className="text-link" onClick={() => switchMode('login')}>
                     Back to log in
                   </button>
                 </p>
               ) : (
-                <p className="mt-6 text-center text-sm text-slate-500">
+                <p className="mt-6 text-center text-base text-ink-soft">
                   {isSignup ? 'Already have an account?' : 'New to DeadlineBuddy?'}{' '}
                   <button
-                    className="font-semibold text-indigo-600 hover:underline"
+                    className="text-link"
                     onClick={() => switchMode(isSignup ? 'login' : 'signup')}
                   >
                     {isSignup ? 'Log in' : 'Create an account'}

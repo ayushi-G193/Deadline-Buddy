@@ -1,20 +1,10 @@
-import { CalendarCheck2 } from 'lucide-react'
+import Buddy from './Buddy'
 
 export default function Logo({ showText = true, light = false }) {
   return (
-    <span className="flex items-center gap-2">
-      <span
-        className={`grid h-8 w-8 place-items-center rounded-lg ${
-          light ? 'bg-white/15 text-white ring-1 ring-white/25' : 'bg-indigo-600 text-white'
-        }`}
-      >
-        <CalendarCheck2 size={18} />
-      </span>
-      {showText && (
-        <span className={`text-[15px] font-bold tracking-tight ${light ? 'text-white' : 'text-slate-900'}`}>
-          DeadlineBuddy
-        </span>
-      )}
+    <span className={`flex items-center gap-1.5 ${light ? 'text-white' : 'text-ink'}`}>
+      <Buddy mood="later" level={0.8} className="h-10 w-auto" />
+      {showText && <span className="font-display pt-1.5 text-[22px] leading-none font-bold">DeadlineBuddy</span>}
     </span>
   )
 }

@@ -102,7 +102,7 @@ export default function ProgrammeForm({ onDone, submitLabel = 'Save' }) {
         }}
       />
       {changing && (
-        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
+        <p className="rounded-lg bg-marigold-soft px-3.5 py-2.5 text-[15px] text-marigold-ink">
           Your new programme&apos;s subjects will be added. Subjects you already have stay; delete any you don&apos;t
           need on the Subjects page.
         </p>

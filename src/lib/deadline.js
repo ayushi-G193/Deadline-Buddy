@@ -54,6 +54,29 @@ function formatSpan(ms) {
   return `${Math.max(minutes, 1)}m`
 }
 
+// The big clock on the dashboard: days, hours and minutes, or hours, minutes and seconds in the last 24 hours
+export function spanParts(ms) {
+  const two = (n) => String(Math.floor(n)).padStart(2, '0')
+  const days = Math.floor(ms / DAY)
+  const h = (ms % DAY) / HOUR
+  const m = (ms % HOUR) / MINUTE
+  if (days > 0)
+    return [
+      { value: String(days), unit: 'd' },
+      { value: two(h), unit: 'h' },
+      { value: two(m), unit: 'm' },
+    ]
+  return [
+    { value: two(h), unit: 'h' },
+    { value: two(m), unit: 'm' },
+    { value: two((ms % MINUTE) / 1000), unit: 's' },
+  ]
+}
+
+// Local calendar day as YYYY-MM-DD, to match tasks to a day on the week strip
+export const dayKey = (date) => toDateInput(new Date(date))
+export const nextDays = (now, count) => Array.from({ length: count }, (_, i) => addDays(startOfDay(now), i))
+
 export function countdown(task, now) {
   if (isDone(task)) return 'Done'
   const msLeft = due(task) - now

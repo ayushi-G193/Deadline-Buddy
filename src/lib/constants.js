@@ -30,19 +30,6 @@ export const COURSE_COLORS = [
   '#14b8a6', // teal
 ]
 
-export const TYPE_STYLES = {
-  assignment: 'bg-indigo-50 text-indigo-700',
-  quiz: 'bg-sky-50 text-sky-700',
-  exam: 'bg-rose-50 text-rose-700',
-  presentation: 'bg-amber-50 text-amber-800',
-}
-
-export const PRIORITY_STYLES = {
-  high: 'text-red-600',
-  medium: 'text-slate-500',
-  low: 'text-slate-400',
-}
-
 export const labelOf = (list, value) => list.find((item) => item.value === value)?.label ?? value
 
 // ---------- Terms ----------
@@ -59,4 +46,4 @@ export const PROGRAMMES = [
 ]
 export const sectionsOf = (programme) => PROGRAMMES.find((p) => p.value === programme)?.sections ?? []
 export const programmeLabel = (profile) =>
-  profile?.programme ? `${profile.programme}${profile.section ? ` · Section ${profile.section}` : ''}` : ''
+  profile?.programme ? `${profile.programme}${profile.section ? ` Section ${profile.section}` : ''}` : ''
