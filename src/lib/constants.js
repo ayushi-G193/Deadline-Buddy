@@ -3,6 +3,7 @@ export const TASK_TYPES = [
   { value: 'quiz', label: 'Quiz' },
   { value: 'exam', label: 'Exam' },
   { value: 'presentation', label: 'Presentation' },
+  { value: 'project', label: 'Project' },
 ]
 
 export const PRIORITIES = [
@@ -35,6 +36,7 @@ export const TYPE_STYLES = {
   quiz: 'bg-sky-50 text-sky-700',
   exam: 'bg-rose-50 text-rose-700',
   presentation: 'bg-amber-50 text-amber-800',
+  project: 'bg-emerald-50 text-emerald-700',
 }
 
 export const PRIORITY_STYLES = {

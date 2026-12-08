@@ -7,7 +7,7 @@ import { ProgrammeFields, programmeError } from '../components/ProgrammeForm'
 import { useAuth } from '../context/AuthContext'
 
 const FEATURES = [
-  { icon: LayoutDashboard, text: 'Every assignment, quiz, presentation and exam in one place' },
+  { icon: LayoutDashboard, text: 'Every assignment, quiz, presentation, project and exam in one place' },
   { icon: BellRing, text: 'Live countdowns and colour-coded urgency, so nothing slips' },
   { icon: Users, text: 'Track group work alongside your individual tasks' },
 ]

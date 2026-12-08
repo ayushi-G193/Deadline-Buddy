@@ -67,8 +67,8 @@ export default function Dashboard() {
   const [presetCourse, setPresetCourse] = useState('') // subject picked when adding from a subject card
   const [addingSubject, setAddingSubject] = useState(false)
 
-  // A new term starts with no subject filter
-  useEffect(() => setFilters((f) => ({ ...f, course: '' })), [term])
+  // A new term or programme starts with no subject filter
+  useEffect(() => setFilters((f) => ({ ...f, course: '' })), [term, profile?.programme])
 
   const newTask = (courseId = '') => {
     setPresetCourse(courseId)
@@ -443,8 +443,8 @@ export default function Dashboard() {
             <h2 className="mt-4 text-lg font-semibold text-slate-900">No deadlines in Term {term} yet</h2>
             <p className="mt-1.5 max-w-sm text-sm text-slate-500">
               {courses.length > 0
-                ? 'Tap + on a subject above to add its first assignment, quiz, presentation or exam.'
-                : 'Add your first assignment, quiz, presentation or exam.'}
+                ? 'Tap + on a subject above to add its first assignment, quiz, presentation, project or exam.'
+                : 'Add your first assignment, quiz, presentation, project or exam.'}
               {allTasks.length === 0 && ' Or load sample data to see how DeadlineBuddy works.'}
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
