@@ -33,7 +33,7 @@ create table if not exists public.tasks (
   user_id         uuid not null default auth.uid() references public.profiles(id) on delete cascade,
   course_id       uuid references public.courses(id) on delete set null,
   title           text not null,
-  type            text not null check (type in ('assignment','quiz','exam','presentation')),
+  type            text not null check (type in ('assignment','quiz','exam','presentation','project')),
   due_at          timestamptz not null,
   is_group        boolean not null default false,
   group_name      text,

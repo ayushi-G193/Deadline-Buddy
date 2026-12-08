@@ -103,8 +103,8 @@ export default function ProgrammeForm({ onDone, submitLabel = 'Save' }) {
       />
       {changing && (
         <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-800">
-          Your new programme&apos;s subjects will be added. Subjects you already have stay; delete any you don&apos;t
-          need on the Subjects page.
+          You&apos;ll see only {value.programme || 'your new programme'}&apos;s subjects. Tasks you&apos;ve already
+          added stay on your dashboard.
         </p>
       )}
       {error && <p className="field-error">{error}</p>}

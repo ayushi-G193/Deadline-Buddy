@@ -27,8 +27,8 @@ const missingTermsSetup = (msg) =>
 
 function friendlyError(err) {
   const msg = err?.message || 'Something went wrong'
-  if (missingTermsSetup(msg)) {
-    return 'The database needs the Terms update. Run supabase/terms_update.sql in the Supabase SQL Editor.'
+  if (missingTermsSetup(msg) || /tasks_type_check/i.test(msg)) {
+    return 'The database needs an update. Run supabase/terms_update.sql in the Supabase SQL Editor.'
   }
   if (/does not exist|could not find the table|schema cache/i.test(msg)) {
     return `${msg}. If this is a new setup, run supabase/schema.sql in the Supabase SQL Editor.`
@@ -39,7 +39,7 @@ function friendlyError(err) {
 
 export function DataProvider({ children }) {
   const { user, profile } = useAuth()
-  const [courses, setCourses] = useState([])
+  const [allCourses, setCourses] = useState([]) // includes subjects from a programme the student has left
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -92,9 +92,17 @@ export function DataProvider({ children }) {
     }
   }, [user?.id, reload]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  const programme = profile ? (profile.programme ?? null) : undefined
+
+  // Only the current programme's subjects are offered. Subjects from a previous programme
+  // stay in the database, so their tasks keep their labels and switching back restores them.
+  const courses = useMemo(
+    () => allCourses.filter((c) => !c.programme || !programme || c.programme === programme),
+    [allCourses, programme],
+  )
+
   // Once a student picks (or changes) their programme, add that programme's subjects
   // (not when the profile first loads: undefined -> value)
-  const programme = profile ? (profile.programme ?? null) : undefined
   const prevProgramme = useRef(programme)
   useEffect(() => {
     const prev = prevProgramme.current
@@ -102,8 +110,8 @@ export function DataProvider({ children }) {
     if (prev === undefined || prev === programme || !user || !programme) return
     seeded.current = new Set()
     let active = true
-    seedTerm(term).then(async (added) => {
-      if (!added || !active) return
+    seedTerm(term).then(async () => {
+      if (!active) return
       const c = await db.listCourses().catch(() => null)
       if (c && active) setCourses(c)
     })
@@ -185,7 +193,7 @@ export function DataProvider({ children }) {
     setTerm(SAMPLE_COURSES[0].term)
   }
 
-  const courseById = useMemo(() => Object.fromEntries(courses.map((c) => [c.id, c])), [courses])
+  const courseById = useMemo(() => Object.fromEntries(allCourses.map((c) => [c.id, c])), [allCourses])
 
   // A task's term is its subject's term. Tasks with no subject show in the current term.
   const termOfTask = useCallback(
