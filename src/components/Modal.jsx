@@ -17,25 +17,25 @@ export default function Modal({ open, onClose, title, children }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 bg-slate-900/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-ink/60" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-2xl sm:max-w-lg sm:rounded-2xl"
+        className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-[28px] bg-white sm:max-w-lg sm:rounded-[28px]"
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 bg-white/95 px-5 py-4 backdrop-blur">
-          <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-white px-5 pt-5 pb-2 sm:px-7">
+          <h2 className="title text-2xl">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close"
-            className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            className="rounded-lg p-1.5 text-ink-faint transition hover:bg-wall hover:text-ink"
           >
-            <X size={18} />
+            <X size={22} />
           </button>
         </div>
-        <div className="px-5 pb-6 pt-4">{children}</div>
+        <div className="px-5 pt-2 pb-7 sm:px-7">{children}</div>
       </div>
     </div>
   )

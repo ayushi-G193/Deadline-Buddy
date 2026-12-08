@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { KeyRound, AlertTriangle } from 'lucide-react'
+import Buddy from '../components/Buddy'
 import Logo from '../components/Logo'
 import Spinner, { FullPageSpinner } from '../components/Spinner'
 import { useAuth } from '../context/AuthContext'
@@ -62,11 +62,9 @@ export default function ResetPassword() {
 
         {!session ? (
           <div className="card p-6 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-amber-50 text-amber-600">
-              <AlertTriangle size={22} />
-            </span>
-            <h1 className="mt-4 text-lg font-semibold text-slate-900">This link has expired</h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <Buddy mood="overdue" className="mx-auto h-28 w-auto" />
+            <h1 className="mt-4 title text-2xl">This link has expired</h1>
+            <p className="mt-2 text-base text-ink-soft">
               Password reset links work once and only for a short time. Ask for a new one and use the latest email.
             </p>
             <Link to="/login?forgot=1" className="btn-primary mt-6 w-full">
@@ -75,11 +73,8 @@ export default function ResetPassword() {
           </div>
         ) : (
           <>
-            <span className="grid h-12 w-12 place-items-center rounded-2xl bg-indigo-50 text-indigo-600">
-              <KeyRound size={22} />
-            </span>
-            <h1 className="mt-4 text-2xl font-bold tracking-tight text-slate-900">Set a new password</h1>
-            <p className="mt-1.5 text-sm text-slate-500">
+            <h1 className="title text-3xl">Set a new password</h1>
+            <p className="mt-1.5 text-base text-ink-soft">
               For <strong>{session.user.email}</strong>
             </p>
 
@@ -114,7 +109,7 @@ export default function ResetPassword() {
                 />
               </div>
 
-              {error && <p className="rounded-xl bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-700">{error}</p>}
+              {error && <p className="notice-error">{error}</p>}
 
               <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
                 {busy && <Spinner className="h-4 w-4 border-white/40 border-t-white" />}
@@ -122,10 +117,10 @@ export default function ResetPassword() {
               </button>
             </form>
 
-            <p className="mt-6 text-center text-sm text-slate-500">
+            <p className="mt-6 text-center text-base text-ink-soft">
               Changed your mind?{' '}
               <button
-                className="font-semibold text-indigo-600 hover:underline"
+                className="text-link"
                 onClick={async () => {
                   await signOut()
                   navigate('/login', { replace: true })

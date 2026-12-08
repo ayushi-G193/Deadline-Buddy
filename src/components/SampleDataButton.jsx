@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
 import { useData } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
 import Spinner from './Spinner'
@@ -23,7 +22,7 @@ export default function SampleDataButton() {
 
   return (
     <button onClick={handleClick} disabled={loading} className="btn-secondary">
-      {loading ? <Spinner className="h-4 w-4" /> : <Sparkles size={16} className="text-indigo-500" />}
+      {loading && <Spinner className="h-4 w-4" />}
       Load sample data
     </button>
   )

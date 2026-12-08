@@ -91,7 +91,7 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label className="label" htmlFor="title">
-          Title <span className="text-red-500">*</span>
+          Title <span className="text-rani">*</span>
         </label>
         <input
           id="title"
@@ -107,7 +107,7 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="course">
-            Subject <span className="font-normal text-slate-400">(Term {formTerm})</span>
+            Subject <span className="font-normal text-ink-faint">(Term {formTerm})</span>
           </label>
           <select id="course" className="input" value={form.course_id} onChange={set('course_id')}>
             <option value="">No subject</option>
@@ -120,7 +120,7 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
         </div>
         <div>
           <label className="label" htmlFor="type">
-            Type <span className="text-red-500">*</span>
+            Type <span className="text-rani">*</span>
           </label>
           <select id="type" className="input" value={form.type} onChange={set('type')}>
             {TASK_TYPES.map((t) => (
@@ -132,9 +132,9 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
         </div>
       </div>
       {courses.length === 0 && (
-        <p className="-mt-2 text-xs text-slate-500">
+        <p className="-mt-2 text-[15px] text-ink-soft">
           No subjects in Term {formTerm} yet.{' '}
-          <Link to="/courses" onClick={onDone} className="font-semibold text-indigo-600 hover:underline">
+          <Link to="/courses" onClick={onDone} className="text-link">
             Add this term&apos;s subjects
           </Link>{' '}
           to group tasks by subject.
@@ -144,7 +144,7 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="label" htmlFor="date">
-            Due date <span className="text-red-500">*</span>
+            Due date <span className="text-rani">*</span>
           </label>
           <input
             id="date"
@@ -225,13 +225,13 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-200 p-3.5">
-        <label className="flex cursor-pointer items-center gap-3 text-sm font-medium text-slate-700">
+      <div className="rounded-lg bg-wall p-3.5">
+        <label className="flex cursor-pointer items-center gap-3 text-base font-medium text-ink">
           <input
             type="checkbox"
             checked={form.is_group}
             onChange={set('is_group')}
-            className="h-4 w-4 rounded border-slate-300 accent-indigo-600"
+            className="h-4 w-4 rounded accent-ink"
           />
           This is a group task
         </label>

@@ -52,7 +52,7 @@ export default function CourseForm({ course, onDone }) {
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <div>
         <label className="label" htmlFor="cname">
-          Subject name <span className="text-red-500">*</span>
+          Subject name <span className="text-rani">*</span>
         </label>
         <input
           id="cname"
@@ -127,7 +127,7 @@ export default function CourseForm({ course, onDone }) {
               onClick={() => setForm((f) => ({ ...f, color: c }))}
               aria-label={`Colour ${c}`}
               className={`grid h-8 w-8 place-items-center rounded-full text-white ring-offset-2 transition ${
-                form.color === c ? 'ring-2 ring-slate-400' : 'hover:scale-110'
+                form.color === c ? 'ring-2 ring-ink' : 'hover:scale-110'
               }`}
               style={{ backgroundColor: c }}
             >
