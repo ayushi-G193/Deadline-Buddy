@@ -1,6 +1,6 @@
 # DeadlineBuddy
 
-An academic deadline tracker for MBA students. It puts every assignment, quiz, presentation and exam in one dashboard, with live countdowns and colour-coded urgency.
+An academic deadline tracker for MBA students. It puts every assignment, quiz, presentation, project and exam in one dashboard, with live countdowns and colour-coded urgency.
 
 **Stack:** React + Tailwind CSS (frontend) · Supabase (login, API, Postgres database) · Vercel (hosting)
 
@@ -89,7 +89,7 @@ From now on, every `git push` to `main` redeploys the app automatically.
 - Add, edit and delete tasks: title, course, type, due date and time, priority, weightage, submission mode, group details, notes
 - One tap to mark a task done or not done
 - Search, and filters by course, type and priority
-- **Programmes**: students pick PGP (with section A–H), PGP-Finance or PGP-LSM at signup, and their programme's subjects are added for them. The header shows e.g. "PGP · Section C"; click it to change
+- **Programmes**: students pick PGP (with section A–H), PGP-Finance or PGP-LSM at signup, and their programme's subjects are added for them. The header shows e.g. "PGP · Section C"; click it to change. After a change, only the new programme's subjects are offered; existing tasks stay
 - **Term 1–6 tabs**: each term has its own subjects and tasks. Subjects come from a master list (`course_catalog`) the first time a student opens a term
 - Subject cards with open and overdue counts; tap a card to see only that subject's tasks, or **+** to add a task to it
 - **Forgot password?** on the login page emails a reset link; `/reset-password` lets the student set a new one
@@ -117,7 +117,7 @@ React app (Vercel)  ──►  Supabase JS client  ──►  Supabase Auth + au
 | Table | What it holds |
 |---|---|
 | `profiles` | One row per student: name, roll number, email. Created automatically on signup by a database trigger. |
-| `courses` | The student's subjects: term, name, short code, faculty, credits, colour |
+| `courses` | The student's subjects: programme, term, name, short code, faculty, credits, colour |
 | `course_catalog` | Master list of subjects for each programme and term. Every student can read it; only you can edit it, in Supabase's Table Editor |
 | `tasks` | Each deadline: title, course, type, due date and time, priority, status, group details, weightage, submission mode, notes, completion time |
 
@@ -153,7 +153,7 @@ vercel.json                Makes page refreshes on /courses work on Vercel
 | Signup says "Check your inbox" | Email confirmation is on. Turn off **Confirm email** (Step 1.3) or click the link in the email. |
 | 404 when refreshing a page on Vercel | Make sure `vercel.json` was pushed to GitHub. |
 | Confirmation email links point to localhost | Set the Site URL and Redirect URLs (Step 5). |
-| "The database needs the Terms update" | Run `supabase/terms_update.sql` in the SQL Editor. |
+| "The database needs an update" or "needs the Terms update" | Run `supabase/terms_update.sql` in the SQL Editor. |
 | Forgot-password email never arrives / "not authorized" | Set up custom SMTP (Step 6). Check spam too. |
 | Reset link opens the dashboard instead of the new-password page | Add `https://your-link.vercel.app/**` under Redirect URLs (Step 5). |
 | App stops working after a week of no use | Free Supabase projects pause when inactive. Open the Supabase dashboard and click **Restore**, and open the app a day before the demo to check. |

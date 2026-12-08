@@ -101,7 +101,7 @@ export default function AuthPage() {
             Know what’s due before the chai goes cold
           </h1>
           <p className="mt-5 max-w-md text-xl leading-snug">
-            Every assignment, quiz, presentation and exam in one place, instead of five WhatsApp groups.
+            Every assignment, quiz, presentation, project and exam in one place, instead of five WhatsApp groups.
           </p>
         </div>
         <ul className="grid grid-cols-4 gap-4">

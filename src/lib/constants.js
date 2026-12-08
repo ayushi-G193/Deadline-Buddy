@@ -3,6 +3,7 @@ export const TASK_TYPES = [
   { value: 'quiz', label: 'Quiz' },
   { value: 'exam', label: 'Exam' },
   { value: 'presentation', label: 'Presentation' },
+  { value: 'project', label: 'Project' },
 ]
 
 export const PRIORITIES = [

@@ -26,13 +26,16 @@ function initialForm(task, defaultCourseId) {
 }
 
 export default function TaskForm({ task, defaultCourseId, onDone }) {
-  const { courses: allCourses, term, termOfTask, addTask, updateTask, friendlyError } = useData()
+  const { courses: myCourses, courseById, term, termOfTask, addTask, updateTask, friendlyError } = useData()
   const toast = useToast()
   const editing = Boolean(task)
   const [form, setForm] = useState(() => initialForm(task, defaultCourseId))
   // Only offer subjects from the term this task belongs to
   const formTerm = task ? termOfTask(task) : term
-  const courses = allCourses.filter((c) => termOfCourse(c) === formTerm)
+  const courses = myCourses.filter((c) => termOfCourse(c) === formTerm)
+  // Editing a task saved under a previous programme's subject: keep that one subject selectable
+  const current = task && courseById[task.course_id]
+  if (current && !courses.includes(current)) courses.push(current)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
 

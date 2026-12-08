@@ -121,7 +121,59 @@ on conflict (programme, term, name) do nothing;
 --   ('PGP', 3, 'Subject name', 'CODE', '#6366f1', 1)
 -- on conflict (programme, term, name) do nothing;
 
--- ---------- 4. Give each student their programme's subjects automatically ----------
+-- ---------- 4. Task types: allow 'project' ----------
+
+alter table public.tasks drop constraint if exists tasks_type_check;
+alter table public.tasks
+  add constraint tasks_type_check check (type in ('assignment','quiz','exam','presentation','project'));
+
+-- ---------- 5. Each subject belongs to a programme ----------
+-- The app only offers subjects from the student's current programme, so someone who moves
+-- from PGP-Finance to PGP stops seeing Finance subjects. Nothing is deleted.
+
+do $$
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'courses' and column_name = 'programme'
+  ) then
+    alter table public.courses add column programme text;
+
+    -- Sort out existing subjects, once. A subject that is only on another programme's list
+    -- goes to that programme; everything else goes to the student's current programme.
+    update public.courses c
+    set programme = coalesce(
+      (select k.programme from public.course_catalog k
+       where k.term = c.term and lower(k.name) = lower(c.name) and k.code is not distinct from c.code
+       order by (k.programme = p.programme) desc nulls last, k.programme
+       limit 1),
+      p.programme)
+    from public.profiles p
+    where p.id = c.user_id;
+  end if;
+end;
+$$;
+
+-- New subjects get the student's current programme
+create or replace function public.set_course_programme()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if new.programme is null then
+    select programme into new.programme from profiles where id = new.user_id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists courses_set_programme on public.courses;
+create trigger courses_set_programme
+  before insert on public.courses
+  for each row execute function public.set_course_programme();
+
+-- ---------- 6. Give each student their programme's subjects automatically ----------
 -- The app calls this when a student opens a term. It adds that term's subjects for the
 -- student's programme once; if the student later deletes one, it is not added back.
 
@@ -133,6 +185,7 @@ set search_path = public
 as $$
 declare
   added integer := 0;
+  moved integer := 0;
   prog  text;
 begin
   if auth.uid() is null then
@@ -156,8 +209,21 @@ begin
     return 0;
   end if;
 
-  insert into courses (user_id, term, name, code, color)
-  select auth.uid(), c.term, c.name, c.code, c.color
+  -- Subjects both programmes share (e.g. Corporate Finance) move across with their tasks,
+  -- as do any added before the student had picked a programme
+  update courses x
+  set programme = prog
+  where x.user_id = auth.uid()
+    and x.term = p_term
+    and x.programme is distinct from prog
+    and (x.programme is null or exists (
+      select 1 from course_catalog c
+      where c.programme = prog and c.term = p_term and lower(c.name) = lower(x.name)
+    ));
+  get diagnostics moved = row_count;
+
+  insert into courses (user_id, programme, term, name, code, color)
+  select auth.uid(), prog, c.term, c.name, c.code, c.color
   from course_catalog c
   where c.programme = prog
     and c.term = p_term
@@ -172,7 +238,7 @@ begin
   set seeded_terms = array_append(seeded_terms, p_term)
   where id = auth.uid();
 
-  return added;
+  return added + moved;
 end;
 $$;
 

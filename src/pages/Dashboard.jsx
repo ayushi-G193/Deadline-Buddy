@@ -61,8 +61,8 @@ export default function Dashboard() {
   const [addingSubject, setAddingSubject] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
 
-  // A new term starts with no subject or day filter
-  useEffect(() => setFilters((f) => ({ ...f, course: '', day: '' })), [term])
+  // A new term or programme starts with no subject or day filter
+  useEffect(() => setFilters((f) => ({ ...f, course: '', day: '' })), [term, profile?.programme])
 
   const newTask = (courseId = '') => {
     setPresetCourse(courseId)
@@ -332,7 +332,7 @@ export default function Dashboard() {
                 <div className="card p-6">
                   <h2 className="title text-2xl">No deadlines in Term {term} yet</h2>
                   <p className="mt-1 max-w-md text-ink-soft">
-                    Add an assignment, quiz, presentation or exam and the clock starts.
+                    Add an assignment, quiz, presentation, project or exam and the clock starts.
                     {allTasks.length === 0 && ' Or load sample data to see how it works.'}
                   </p>
                   {allTasks.length === 0 && (
