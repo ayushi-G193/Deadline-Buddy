@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Buddy from '../components/Buddy'
 import Logo from '../components/Logo'
+import PeekingBuddy, { BuddyHands } from '../components/PeekingBuddy'
 import Spinner from '../components/Spinner'
 import { ProgrammeFields, programmeError } from '../components/ProgrammeForm'
 import { useAuth } from '../context/AuthContext'
@@ -38,6 +39,7 @@ export default function AuthPage() {
   const [checkEmail, setCheckEmail] = useState(false)
   const [resetSent, setResetSent] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [focus, setFocus] = useState('') // which field Buddy is watching
 
   const isSignup = mode === 'signup'
   const isForgot = mode === 'forgot'
@@ -91,6 +93,11 @@ export default function AuthPage() {
     }
   }
 
+  // Buddy follows the email as it's typed, covers his eyes for the password and looks worried after an error
+  const face = focus === 'password' ? 'shy' : error ? 'worried' : 'awake'
+  const look = focus === 'email' ? Math.min(form.email.length, 30) / 15 - 1 : 0
+  const watch = (name) => ({ onFocus: () => setFocus(name), onBlur: () => setFocus('') })
+
   return (
     <div className="grid min-h-screen lg:grid-cols-2">
       {/* Brand panel */}
@@ -115,156 +122,163 @@ export default function AuthPage() {
       </aside>
 
       {/* Form */}
-      <main className="flex items-center bg-white justify-center px-5 py-10">
-        <div className="w-full max-w-sm">
+      <main className="flex items-center justify-center bg-wall px-4 py-10 sm:px-5">
+        <div className="w-full max-w-[26rem]">
           <div className="mb-8 lg:hidden">
             <Logo />
             <p className="title mt-4 text-3xl">Know what’s due before the chai goes cold</p>
           </div>
 
-          {resetSent ? (
-            <div className="text-center">
-              <Buddy mood="clear" level={1} className="mx-auto h-28 w-auto text-ink-faint" />
-              <h2 className="mt-4 title text-2xl">Check your inbox</h2>
-              <p className="mt-2 text-base text-ink-soft">
-                If <strong>{form.email}</strong> has a DeadlineBuddy account, we&apos;ve sent it a link to reset the
-                password. It can take a minute, so check your spam folder too.
-              </p>
-              <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
-                Back to log in
-              </button>
-            </div>
-          ) : checkEmail ? (
-            <div className="text-center">
-              <Buddy mood="clear" level={1} className="mx-auto h-28 w-auto text-ink-faint" />
-              <h2 className="mt-4 title text-2xl">Check your inbox</h2>
-              <p className="mt-2 text-base text-ink-soft">
-                We sent a confirmation link to <strong>{form.email}</strong>. Click it, then come back and log in.
-              </p>
-              <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
-                Back to log in
-              </button>
-            </div>
-          ) : (
-            <>
-              <h2 className="title text-3xl">
-                {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
-              </h2>
-              <p className="mt-1.5 text-base text-ink-soft">
-                {isForgot
-                  ? 'Enter your email and we’ll send you a link to set a new one.'
-                  : isSignup
-                    ? 'Takes 30 seconds. Your subjects are added for you.'
-                    : 'Log in to see what’s due.'}
-              </p>
+          <div className="relative mt-[84px]">
+            <PeekingBuddy face={resetSent || checkEmail ? 'awake' : face} look={look} />
+            <div className="relative rounded-[20px] bg-white px-5 pt-7 pb-6 sm:px-8 sm:pt-8 sm:pb-7">
 
-              <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
-                {isSignup && (
-                  <>
-                    <div>
-                      <label className="label" htmlFor="name">
-                        Full name
-                      </label>
-                      <input
-                        id="name"
-                        className="input"
-                        autoComplete="name"
-                        value={form.name}
-                        onChange={set('name')}
-                        placeholder="Your name"
-                      />
-                    </div>
-                    <div>
-                      <label className="label" htmlFor="roll">
-                        Roll number <span className="font-normal text-ink-faint">(optional)</span>
-                      </label>
-                      <input
-                        id="roll"
-                        className="input"
-                        value={form.roll_no}
-                        onChange={set('roll_no')}
-                        placeholder="e.g. PGP26/123"
-                      />
-                    </div>
-                    <ProgrammeFields
-                      programme={form.programme}
-                      section={form.section}
-                      onChange={(v) => setForm((f) => ({ ...f, ...v }))}
-                    />
-                  </>
-                )}
-                <div>
-                  <label className="label" htmlFor="email">
-                    Email
-                  </label>
-                  <input
-                    id="email"
-                    type="email"
-                    className="input"
-                    autoComplete="email"
-                    value={form.email}
-                    onChange={set('email')}
-                    placeholder="you@college.edu"
-                  />
-                </div>
-                {!isForgot && (
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label className="label mb-0" htmlFor="password">
-                        Password
-                      </label>
-                      {!isSignup && (
-                        <button
-                          type="button"
-                          className="text-[15px] text-link"
-                          onClick={() => switchMode('forgot')}
-                        >
-                          Forgot password?
-                        </button>
-                      )}
-                    </div>
-                    <input
-                      id="password"
-                      type="password"
-                      className="input"
-                      autoComplete={isSignup ? 'new-password' : 'current-password'}
-                      value={form.password}
-                      onChange={set('password')}
-                      placeholder="At least 6 characters"
-                    />
-                  </div>
-                )}
-
-                {error && (
-                  <p className="notice-error">{error}</p>
-                )}
-
-                <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
-                  {busy && <Spinner className="h-4 w-4 border-white/40 border-t-white" />}
-                  {isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Log in'}
-                </button>
-              </form>
-
-              {isForgot ? (
-                <p className="mt-6 text-center text-base text-ink-soft">
-                  Remembered it?{' '}
-                  <button className="text-link" onClick={() => switchMode('login')}>
+              {resetSent ? (
+                <div className="text-center">
+                  <h2 className="title text-2xl">Check your inbox</h2>
+                  <p className="mt-2 text-base text-ink-soft">
+                    If <strong>{form.email}</strong> has a DeadlineBuddy account, we&apos;ve sent it a link to reset the
+                    password. It can take a minute, so check your spam folder too.
+                  </p>
+                  <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
                     Back to log in
                   </button>
-                </p>
-              ) : (
-                <p className="mt-6 text-center text-base text-ink-soft">
-                  {isSignup ? 'Already have an account?' : 'New to DeadlineBuddy?'}{' '}
-                  <button
-                    className="text-link"
-                    onClick={() => switchMode(isSignup ? 'login' : 'signup')}
-                  >
-                    {isSignup ? 'Log in' : 'Create an account'}
+                </div>
+              ) : checkEmail ? (
+                <div className="text-center">
+                  <h2 className="title text-2xl">Check your inbox</h2>
+                  <p className="mt-2 text-base text-ink-soft">
+                    We sent a confirmation link to <strong>{form.email}</strong>. Click it, then come back and log in.
+                  </p>
+                  <button className="btn-secondary mt-6 w-full" onClick={() => switchMode('login')}>
+                    Back to log in
                   </button>
-                </p>
+                </div>
+              ) : (
+                <>
+                  <h2 className="title text-3xl">
+                    {isForgot ? 'Forgot your password?' : isSignup ? 'Create your account' : 'Welcome back'}
+                  </h2>
+                  <p className="mt-1.5 text-base text-ink-soft">
+                    {isForgot
+                      ? 'Enter your email and we’ll send you a link to set a new one.'
+                      : isSignup
+                        ? 'Takes 30 seconds. Your subjects are added for you.'
+                        : 'Log in to see what’s due.'}
+                  </p>
+
+                  <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-4">
+                    {isSignup && (
+                      <>
+                        <div>
+                          <label className="label" htmlFor="name">
+                            Full name
+                          </label>
+                          <input
+                            id="name"
+                            className="input"
+                            autoComplete="name"
+                            value={form.name}
+                            onChange={set('name')}
+                            placeholder="Your name"
+                          />
+                        </div>
+                        <div>
+                          <label className="label" htmlFor="roll">
+                            Roll number <span className="font-normal text-ink-faint">(optional)</span>
+                          </label>
+                          <input
+                            id="roll"
+                            className="input"
+                            value={form.roll_no}
+                            onChange={set('roll_no')}
+                            placeholder="e.g. PGP26/123"
+                          />
+                        </div>
+                        <ProgrammeFields
+                          programme={form.programme}
+                          section={form.section}
+                          onChange={(v) => setForm((f) => ({ ...f, ...v }))}
+                        />
+                      </>
+                    )}
+                    <div>
+                      <label className="label" htmlFor="email">
+                        Email
+                      </label>
+                      <input
+                        id="email"
+                        type="email"
+                        className="input"
+                        autoComplete="email"
+                        value={form.email}
+                        onChange={set('email')}
+                        {...watch('email')}
+                        placeholder="you@college.edu"
+                      />
+                    </div>
+                    {!isForgot && (
+                      <div>
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <label className="label mb-0" htmlFor="password">
+                            Password
+                          </label>
+                          {!isSignup && (
+                            <button
+                              type="button"
+                              className="text-[15px] text-link"
+                              onClick={() => switchMode('forgot')}
+                            >
+                              Forgot password?
+                            </button>
+                          )}
+                        </div>
+                        <input
+                          id="password"
+                          type="password"
+                          className="input"
+                          autoComplete={isSignup ? 'new-password' : 'current-password'}
+                          value={form.password}
+                          onChange={set('password')}
+                          {...watch('password')}
+                          placeholder="At least 6 characters"
+                        />
+                      </div>
+                    )}
+
+                    {error && (
+                      <p className="notice-error">{error}</p>
+                    )}
+
+                    <button type="submit" className="btn-primary w-full py-3" disabled={busy}>
+                      {busy && <Spinner className="h-4 w-4 border-white/40 border-t-white" />}
+                      {isForgot ? 'Send reset link' : isSignup ? 'Create account' : 'Log in'}
+                    </button>
+                  </form>
+
+                  {isForgot ? (
+                    <p className="mt-6 text-center text-base text-ink-soft">
+                      Remembered it?{' '}
+                      <button className="text-link" onClick={() => switchMode('login')}>
+                        Back to log in
+                      </button>
+                    </p>
+                  ) : (
+                    <p className="mt-6 text-center text-base text-ink-soft">
+                      {isSignup ? 'Already have an account?' : 'New to DeadlineBuddy?'}{' '}
+                      <button
+                        className="text-link"
+                        onClick={() => switchMode(isSignup ? 'login' : 'signup')}
+                      >
+                        {isSignup ? 'Log in' : 'Create an account'}
+                      </button>
+                    </p>
+                  )}
+                </>
               )}
-            </>
-          )}
+            </div>
+            <BuddyHands shy={face === 'shy' && !resetSent && !checkEmail} />
+          </div>
         </div>
       </main>
     </div>
