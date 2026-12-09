@@ -1,47 +1,5 @@
 import { Plus } from 'lucide-react'
-
-const INK = '#14332b'
-
-// Buddy hangs over the top of the subjects card: awake with steam while there's work, asleep when there's none
-function PeekingBuddy({ awake }) {
-  return (
-    <>
-      <svg
-        viewBox="0 0 150 104"
-        aria-hidden="true"
-        focusable="false"
-        className="pointer-events-none absolute -top-[76px] right-4 h-[104px] w-[150px] overflow-visible"
-      >
-        {awake && (
-          <g className="buddy-steam" fill="none" stroke="#0e6b52" strokeWidth="4" strokeLinecap="round">
-            <path d="M62 2q-7-6 0-13t0-13" />
-            <path d="M84 2q-7-6 0-13t0-13" />
-          </g>
-        )}
-        <path d="M28 10h90l-10 94H38z" fill="#f7fffa" />
-        <path d="M30.5 32h85l-8 72H38z" fill="#c98646" />
-        <path d="M30 28h86l-.8 8H30.8z" fill="#eec08d" />
-        <path d="M28 10h90l-10 94H38z" fill="none" stroke={INK} strokeWidth="5" strokeLinejoin="round" />
-        <g fill="none" stroke={INK} strokeWidth="3.8" strokeLinecap="round">
-          {awake ? (
-            <>
-              <circle cx="59" cy="54" r="4.3" fill={INK} stroke="none" />
-              <circle cx="93" cy="54" r="4.3" fill={INK} stroke="none" />
-              <path d="M69 64q8 8 15 0" />
-            </>
-          ) : (
-            <path d="M49 52q7 6 13 0M84 52q7 6 13 0M70 65h7" />
-          )}
-        </g>
-      </svg>
-      {!awake && (
-        <span aria-hidden="true" className="font-display absolute -top-[104px] right-5 text-[22px] font-bold text-leaf">
-          z<span className="text-base">z</span>
-        </span>
-      )}
-    </>
-  )
-}
+import PeekingBuddy, { BuddyHands } from './PeekingBuddy'
 
 // Laptop: Buddy peeking over the term's subjects. Phone: the same subjects as a row of chips above the list.
 export default function SubjectBoard({ courses, stats, term, selected, onSelect, onAddTask, onAddSubject }) {
@@ -71,7 +29,7 @@ export default function SubjectBoard({ courses, stats, term, selected, onSelect,
       </div>
 
       <div className="relative mt-[84px] hidden lg:block">
-        <PeekingBuddy awake={awake} />
+        <PeekingBuddy face={awake ? 'awake' : 'asleep'} />
         <aside className="on-dark relative rounded-[20px] bg-ink px-5 pt-6 pb-3 text-white">
           <h2 className="font-display text-2xl leading-8 font-bold">Term {term} subjects</h2>
           <ul className="mt-2.5">
@@ -122,17 +80,7 @@ export default function SubjectBoard({ courses, stats, term, selected, onSelect,
             Add subject
           </button>
         </aside>
-        {/* Buddy's hands, over the card's top edge */}
-        <svg
-          viewBox="0 0 150 24"
-          aria-hidden="true"
-          className="pointer-events-none absolute -top-[9px] right-4 h-6 w-[150px]"
-        >
-          <g fill="#f7fffa" stroke={INK} strokeWidth="4">
-            <rect x="18" y="3" width="24" height="16" rx="8" />
-            <rect x="104" y="3" width="24" height="16" rx="8" />
-          </g>
-        </svg>
+        <BuddyHands />
       </div>
     </>
   )
