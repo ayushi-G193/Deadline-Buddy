@@ -89,57 +89,50 @@ export default function Courses() {
             </div>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {courses.map((c) => {
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {courses.map((c, i) => {
               const s = statsByCourse[c.id] ?? { pending: 0, overdue: 0, done: 0 }
               const total = s.pending + s.overdue + s.done
               return (
-                <article key={c.id} className="card flex flex-col overflow-hidden">
-                  <div className="h-3" style={{ backgroundColor: c.color }} />
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="title text-xl">{c.name}</h2>
-                      <div className="-mt-1 -mr-2 flex shrink-0">
-                        <button
-                          onClick={() => setEditing(c)}
-                          aria-label={`Edit ${c.name}`}
-                          className="rounded-lg p-2 text-ink-faint hover:bg-wall hover:text-ink"
-                        >
-                          <Pencil size={17} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(c)}
-                          aria-label={`Delete ${c.name}`}
-                          className="rounded-lg p-2 text-ink-faint hover:bg-rani-soft hover:text-rani"
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
-                    </div>
-                    <p className="flex flex-wrap gap-x-3 text-[15px] text-ink-soft">
-                      {c.code && <span className="font-semibold text-ink">{c.code}</span>}
-                      {c.faculty && <span>{c.faculty}</span>}
-                      {c.credits != null && <span>{Number(c.credits)} credits</span>}
-                    </p>
-                    <p className="mt-auto flex flex-wrap gap-x-3 pt-5 text-base">
+                <article key={c.id} className="card relative flex gap-4 p-5">
+                  <SubjectBadge course={c} tilt={i % 2 ? 4 : -5} />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="title pr-16 text-xl">{c.name}</h2>
+                    {(c.faculty || c.credits != null) && (
+                      <p className="mt-0.5 flex flex-wrap gap-x-3 text-[15px] text-ink-soft">
+                        {c.faculty && <span>{c.faculty}</span>}
+                        {c.credits != null && <span>{Number(c.credits)} credits</span>}
+                      </p>
+                    )}
+                    {total > 0 && <Glasses {...s} />}
+                    <p className="mt-1.5 text-[15px] text-ink-soft">
                       {total === 0 ? (
-                        <span className="text-ink-soft">No tasks yet</span>
+                        'No tasks yet'
                       ) : (
                         <>
-                          <span>
-                            <strong>{s.pending}</strong> upcoming
-                          </span>
-                          {s.overdue > 0 && (
-                            <span className="text-rani">
-                              <strong>{s.overdue}</strong> overdue
-                            </span>
-                          )}
-                          <span>
-                            <strong>{s.done}</strong> done
-                          </span>
+                          <strong className="font-semibold text-ink">{s.done}</strong> of {total} done
+                          {s.overdue > 0 && <span className="ml-2 font-semibold text-rani">{s.overdue} late</span>}
                         </>
                       )}
                     </p>
+                  </div>
+                  <div className="absolute top-3 right-3 flex">
+                    <button
+                      onClick={() => setEditing(c)}
+                      aria-label={`Edit ${c.name}`}
+                      title="Edit"
+                      className="rounded-lg p-2 text-ink-faint hover:bg-wall hover:text-ink"
+                    >
+                      <Pencil size={17} />
+                    </button>
+                    <button
+                      onClick={() => handleDelete(c)}
+                      aria-label={`Delete ${c.name}`}
+                      title="Delete"
+                      className="rounded-lg p-2 text-ink-faint hover:bg-rani-soft hover:text-rani"
+                    >
+                      <Trash2 size={17} />
+                    </button>
                   </div>
                 </article>
               )
@@ -155,6 +148,56 @@ export default function Courses() {
       >
         {editing !== undefined && <CourseForm course={editing} onDone={() => setEditing(undefined)} />}
       </Modal>
+    </div>
+  )
+}
+
+// Dark or white lettering, whichever reads better on the subject's colour
+function textOn(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex?.slice(i, i + 2) || '88', 16) / 255)
+  const lin = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+  const L = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  return (L + 0.05) / 0.0687 > 1.05 / (L + 0.05) ? '#14332b' : '#fff'
+}
+
+// The subject's short code, painted on a round sign in its colour
+function SubjectBadge({ course, tilt }) {
+  const label = course.code || course.name.split(/\s+/).map((w) => w[0]).join('').slice(0, 4)
+  return (
+    <span
+      aria-hidden="true"
+      className={`font-display grid h-16 w-16 shrink-0 place-items-center rounded-full pt-1 leading-none font-extrabold ${
+        label.length > 3 ? 'text-lg' : 'text-[22px]'
+      }`}
+      style={{ backgroundColor: course.color, color: textOn(course.color), transform: `rotate(${tilt}deg)` }}
+    >
+      {label.toUpperCase()}
+    </span>
+  )
+}
+
+// One little chai glass per task: full when it's done, empty while it's open, pink rim when it's late
+const MAX_GLASSES = 12
+function Glasses({ done, pending, overdue }) {
+  const list = [...Array(done).fill('done'), ...Array(overdue).fill('late'), ...Array(pending).fill('open')]
+  const shown = list.slice(0, MAX_GLASSES)
+  return (
+    <div aria-hidden="true" className="mt-3 flex flex-wrap items-end gap-1">
+      {shown.map((kind, i) => (
+        <svg key={i} viewBox="0 0 14 18" className="h-[18px] w-[14px]">
+          {kind === 'done' && <path d="M2.4 6h9.2l-1.1 10H3.5z" fill="#c98646" />}
+          <path
+            d="M1 1.5h12L11.4 16.5H2.6z"
+            fill="none"
+            stroke={kind === 'late' ? '#d81b5b' : '#14332b'}
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </svg>
+      ))}
+      {list.length > MAX_GLASSES && (
+        <span className="ml-0.5 text-sm font-semibold text-ink-soft">+{list.length - MAX_GLASSES}</span>
+      )}
     </div>
   )
 }
