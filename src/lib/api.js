@@ -69,3 +69,35 @@ export const db = {
   seedTerm: async (term) => check(await supabase.rpc('seed_term_subjects', { p_term: term })) ?? 0,
   listCatalog: async (term) => check(await supabase.from('course_catalog').select('*').eq('term', term).order('sort')),
 }
+
+// ---------- Section timetable (classes from Google Calendar) ----------
+// One student per section connects their calendar link; everyone in the section sees the classes.
+// The link itself never comes back to the browser: my_timetable() only returns a summary.
+export const timetable = {
+  status: async () => check(await supabase.rpc('my_timetable')),
+  listClasses: async (fromIso, toIso) =>
+    check(
+      await supabase
+        .from('class_sessions')
+        .select('id, course_code, session_no, faculty, room, title, starts_at, ends_at')
+        .gte('starts_at', fromIso)
+        .lte('starts_at', toIso)
+        .order('starts_at'),
+    ),
+  connect: async (url) => check(await supabase.rpc('connect_timetable', { p_url: url })),
+  disconnect: async () => check(await supabase.rpc('disconnect_timetable')),
+  // Asks the sync-timetables Edge Function to read the section's calendar now
+  sync: async () => {
+    const { data, error } = await supabase.functions.invoke('sync-timetables', { body: {} })
+    if (error) {
+      let detail = ''
+      try {
+        detail = (await error.context?.json())?.error ?? ''
+      } catch {
+        // no JSON body
+      }
+      throw new Error(detail || error.message)
+    }
+    return data
+  },
+}

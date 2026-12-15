@@ -2,8 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useData, termOfCourse } from '../context/DataContext'
 import { useToast } from '../context/ToastContext'
+import { useTimetable } from '../context/TimetableContext'
 import { TASK_TYPES, PRIORITIES, STATUSES, SUBMISSION_MODES } from '../lib/constants'
 import { fromInputs, toDateInput, toTimeInput } from '../lib/deadline'
+import { classWhen, nextClassesOf } from '../lib/classes'
 import Spinner from './Spinner'
 
 function initialForm(task, defaultCourseId) {
@@ -38,6 +40,9 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
   if (current && !courses.includes(current)) courses.push(current)
   const [errors, setErrors] = useState({})
   const [saving, setSaving] = useState(false)
+  // "Submit before the next class": the subject's next two classes from the section timetable
+  const { classes = [] } = useTimetable() ?? {}
+  const nextClasses = nextClassesOf(classes, courseById[form.course_id]?.code, new Date(), 2)
 
   const set = (key) => (e) =>
     setForm((f) => ({ ...f, [key]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }))
@@ -162,6 +167,33 @@ export default function TaskForm({ task, defaultCourseId, onDone }) {
           <input id="time" type="time" className="input" value={form.time} onChange={set('time')} />
         </div>
       </div>
+      {nextClasses.length > 0 && (
+        <div className="-mt-1 flex flex-wrap items-center gap-2" role="group" aria-label="Set the due time to a class">
+          <span className="text-[15px] text-ink-soft">Due before:</span>
+          {nextClasses.map((c, i) => {
+            const start = new Date(c.starts_at)
+            const date = toDateInput(start)
+            const time = toTimeInput(start)
+            const active = form.date === date && form.time === time
+            return (
+              <button
+                key={c.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setForm((f) => ({ ...f, date, time }))
+                  setErrors((e) => ({ ...e, date: undefined }))
+                }}
+                className={`rounded-full border-2 px-3 py-1.5 text-[15px] leading-tight font-medium transition ${
+                  active ? 'border-ink bg-ink text-white' : 'border-line bg-white hover:border-ink'
+                }`}
+              >
+                {i === 0 ? 'Next class' : 'Class after'}, {classWhen(c)}
+              </button>
+            )
+          })}
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3">
         <div>
