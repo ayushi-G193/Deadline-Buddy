@@ -51,7 +51,7 @@ export function classDay(classes, now) {
 }
 
 // "12:25 pm", or "12:25" without am/pm
-function clock(d, withPeriod = true) {
+export function clock(d, withPeriod = true) {
   const s = d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', hour12: true }).toLowerCase()
   return withPeriod ? s : s.replace(/\s*[ap]\.?m\.?$/, '')
 }
@@ -101,6 +101,23 @@ export function dayLabel(key, now) {
 
 // The days that have classes, in order (YYYY-MM-DD)
 export const classDays = (classes) => [...new Set(classes.map((c) => dayKey(c.starts_at)))].sort()
+
+// The gap between two classes in a row, if it's long enough for a chai: "20 min", "1h 10m"
+export function breakBetween(prev, next) {
+  const ms = start(next) - end(prev)
+  if (ms < 10 * MINUTE) return null
+  const h = Math.floor(ms / HOUR)
+  const m = Math.round((ms % HOUR) / MINUTE)
+  return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m} min`
+}
+
+// "4 classes · 9:15 am to 3:55 pm"
+export function daySpan(list) {
+  if (!list.length) return ''
+  const first = start(list[0])
+  const last = list.reduce((a, c) => (end(c) > a ? end(c) : a), end(list[0]))
+  return `${list.length} ${list.length === 1 ? 'class' : 'classes'} · ${clock(first)} to ${clock(last)}`
+}
 
 export const sectionName = (status) =>
   status?.section ? `${status.programme} Section ${status.section}` : (status?.programme ?? 'your section')
