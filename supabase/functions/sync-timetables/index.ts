@@ -263,8 +263,26 @@ export async function fetchCalendar(url: string, fetcher: typeof fetch = fetch):
   return text
 }
 
+// The server key: the new-style secret key (sb_secret_...) if the project has one, else the legacy service_role key
+export function serverKey(env: Env): string | undefined {
+  const keys = env.get('SUPABASE_SECRET_KEYS') // JSON like {"default":"sb_secret_..."}
+  if (keys) {
+    try {
+      const parsed = JSON.parse(keys) as Record<string, string>
+      const key = parsed.default ?? Object.values(parsed)[0]
+      if (key) return key
+    } catch {
+      // not JSON: ignore
+    }
+  }
+  return env.get('SUPABASE_SECRET_KEY') || env.get('SUPABASE_SERVICE_ROLE_KEY')
+}
+
 function makeDb(supabaseUrl: string, serviceKey: string, fetcher: typeof fetch) {
-  const headers = { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }
+  // New sb_secret_ keys go in the apikey header only; legacy JWT keys also go in Authorization
+  const headers: Record<string, string> = serviceKey.startsWith('sb_')
+    ? { apikey: serviceKey, 'Content-Type': 'application/json' }
+    : { apikey: serviceKey, Authorization: `Bearer ${serviceKey}`, 'Content-Type': 'application/json' }
   return {
     async select<T>(path: string): Promise<T[]> {
       const res = await fetcher(`${supabaseUrl}/rest/v1/${path}`, { headers })
@@ -310,7 +328,7 @@ export async function handler(req: Request, env: Env, fetcher: typeof fetch = fe
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
 
   const supabaseUrl = env.get('SUPABASE_URL')
-  const serviceKey = env.get('SUPABASE_SERVICE_ROLE_KEY')
+  const serviceKey = serverKey(env)
   if (!supabaseUrl || !serviceKey) return json({ error: 'Function is missing its Supabase settings' }, 500)
   const db = makeDb(supabaseUrl, serviceKey, fetcher)
 
