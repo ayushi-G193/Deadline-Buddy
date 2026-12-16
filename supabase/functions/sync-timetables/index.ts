@@ -323,7 +323,18 @@ async function syncSource(db: ReturnType<typeof makeDb>, source: Source, fetcher
 
 type Env = { get(name: string): string | undefined }
 
+// Any unexpected failure comes back as a readable error (and shows in the function's logs)
 export async function handler(req: Request, env: Env, fetcher: typeof fetch = fetch): Promise<Response> {
+  try {
+    return await handle(req, env, fetcher)
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err)
+    console.error('sync-timetables failed:', message)
+    return json({ error: message }, 500)
+  }
+}
+
+async function handle(req: Request, env: Env, fetcher: typeof fetch): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (req.method !== 'POST') return json({ error: 'Use POST' }, 405)
 
