@@ -1,4 +1,4 @@
-import { BookOpen } from 'lucide-react'
+import ClassGlass from './ClassGlass'
 import { dayKey, isDone, nextDays } from '../lib/deadline'
 import { useTimetable } from '../context/TimetableContext'
 
@@ -51,7 +51,7 @@ export default function WeekStrip({ tasks, courseById, now, selected, onSelect, 
                   className={`mt-0.5 flex items-center gap-1 text-sm ${active ? '' : 'text-ink-soft'}`}
                   title={`${nClasses} class${nClasses === 1 ? '' : 'es'}`}
                 >
-                  <BookOpen size={14} aria-hidden="true" />
+                  <ClassGlass className="h-4 w-auto" />
                   {nClasses}
                   <span className="hidden sm:inline">{nClasses === 1 ? 'class' : 'classes'}</span>
                 </span>

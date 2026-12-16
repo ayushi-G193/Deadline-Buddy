@@ -199,14 +199,19 @@ export default function Dashboard() {
         </div>
       )}
 
+      {/* The chai counter: the picked day's classes, right under the week strip */}
+      {!loading && (
+        <div className="mt-4 empty:hidden">
+          <ClassesCard tasks={allTasks} now={now} day={filters.day} onSelectDay={(day) => setFilter('day', day)} />
+        </div>
+      )}
+
       <div
         ref={listRef}
         className="mt-6 grid scroll-mt-20 grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-7"
       >
         {!loading && (
           <div className="flex min-w-0 flex-col gap-5 lg:order-2">
-            {/* Classes first, so picking a day on the week strip shows its classes without scrolling */}
-            <ClassesCard tasks={allTasks} now={now} day={filters.day} onSelectDay={(day) => setFilter('day', day)} />
             {courses.length > 0 && (
               <SubjectBoard
                 courses={courses}
