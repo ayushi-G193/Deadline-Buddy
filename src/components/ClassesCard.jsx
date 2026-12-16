@@ -1,19 +1,28 @@
 import { useMemo, useState } from 'react'
-import { AlertTriangle, CalendarClock, RotateCw } from 'lucide-react'
+import { AlertTriangle, CalendarClock, ChevronLeft, ChevronRight, RotateCw } from 'lucide-react'
 import { useTimetable } from '../context/TimetableContext'
 import { useToast } from '../context/ToastContext'
 import { dayKey, isDone } from '../lib/deadline'
-import { classDay, classTime, isOngoing, isOver, sectionName, startsIn, timeAgo } from '../lib/classes'
+import { classDay, classDays, classTime, dayLabel, isOngoing, isOver, sectionName, startsIn, timeAgo } from '../lib/classes'
 import Modal from './Modal'
 import TimetableForm from './TimetableForm'
 
-// Today's (or the next day's) classes from the section timetable, with any task due before each class
-export default function ClassesCard({ tasks, now }) {
+// The classes of one day from the section timetable, with any task due before each class.
+// Shows `day` (YYYY-MM-DD, picked on the week strip or with the arrows here) if set,
+// otherwise today, or the next day with classes once today's are over.
+export default function ClassesCard({ tasks, now, day: pickedDay, onSelectDay }) {
   const { available, status, classes, syncing, courseByCode, refresh } = useTimetable()
   const toast = useToast()
   const [managing, setManaging] = useState(false)
 
-  const day = useMemo(() => classDay(classes, now), [classes, now])
+  const day = useMemo(() => {
+    if (!pickedDay) return classDay(classes, now)
+    return { key: pickedDay, list: classes.filter((c) => dayKey(c.starts_at) === pickedDay), doneToday: false }
+  }, [classes, now, pickedDay])
+  const days = useMemo(() => classDays(classes), [classes])
+  const shownKey = day.key ?? dayKey(now)
+  const prevDay = [...days].reverse().find((k) => k < shownKey)
+  const nextDay = days.find((k) => k > shownKey)
 
   if (!available || !status?.programme) return null
   const name = sectionName(status)
@@ -57,23 +66,53 @@ export default function ClassesCard({ tasks, now }) {
     )
   }
 
-  const heading =
-    day.label === 'Today' ? 'Classes today' : day.label === 'Tomorrow' ? 'Classes tomorrow' : day.label ? `Classes on ${day.label}` : 'Classes'
+  const label = day.key ? dayLabel(day.key, now) : ''
+  const heading = !label
+    ? 'Classes'
+    : ['today', 'tomorrow', 'yesterday'].includes(label)
+      ? `Classes ${label}`
+      : `Classes on ${label}`
+  const stepButton = 'grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-wall hover:text-ink disabled:opacity-30 disabled:hover:bg-transparent'
 
   return (
     <section className="card p-4 sm:p-5" aria-label="Classes">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="title text-xl">{heading}</h2>
-        <button
-          onClick={handleRefresh}
-          disabled={syncing}
-          aria-label="Refresh timetable"
-          title="Refresh timetable"
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-ink-soft hover:bg-wall hover:text-ink disabled:opacity-60"
-        >
-          <RotateCw size={17} className={syncing ? 'animate-spin' : ''} />
-        </button>
+      <div className="flex items-center justify-between gap-1">
+        <h2 className="title min-w-0 text-xl">{heading}</h2>
+        <div className="-mr-2 flex shrink-0 items-center">
+          <button
+            onClick={() => onSelectDay?.(prevDay)}
+            disabled={!prevDay || !onSelectDay}
+            aria-label="Previous day with classes"
+            title="Previous day with classes"
+            className={stepButton}
+          >
+            <ChevronLeft size={19} />
+          </button>
+          <button
+            onClick={() => onSelectDay?.(nextDay)}
+            disabled={!nextDay || !onSelectDay}
+            aria-label="Next day with classes"
+            title="Next day with classes"
+            className={stepButton}
+          >
+            <ChevronRight size={19} />
+          </button>
+          <button
+            onClick={handleRefresh}
+            disabled={syncing}
+            aria-label="Refresh timetable"
+            title="Refresh timetable"
+            className={stepButton}
+          >
+            <RotateCw size={17} className={syncing ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
+      {pickedDay && onSelectDay && (
+        <button className="text-link text-sm" onClick={() => onSelectDay('')}>
+          Back to today
+        </button>
+      )}
 
       {status.last_error && (
         <div className="mt-3 rounded-lg bg-marigold-soft px-3.5 py-2.5 text-[15px] text-marigold-ink">
@@ -95,7 +134,9 @@ export default function ClassesCard({ tasks, now }) {
 
       {day.list.length === 0 ? (
         <p className="mt-2 text-[15px] text-ink-soft">
-          {status.class_count > 0 || !status.last_synced_at
+          {pickedDay
+            ? `No ${status.section ? `Section ${status.section} ` : ''}classes ${['today', 'tomorrow', 'yesterday'].includes(label) ? label : `on ${label}`}.`
+            : status.class_count > 0 || !status.last_synced_at
             ? 'No more classes coming up.'
             : `No ${name} classes found in the calendar yet. Classes show up when they're titled like “Session No: 20 - IS${status.section ? `(${status.section})` : ''}-…”.`}
         </p>

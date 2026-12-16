@@ -90,5 +90,17 @@ export function timeAgo(iso, now) {
   return `${d} day${d === 1 ? '' : 's'} ago`
 }
 
+// "today", "tomorrow", "yesterday" or "Sat, 19 Dec" for a day key (YYYY-MM-DD)
+export function dayLabel(key, now) {
+  const offset = Math.round((new Date(`${key}T12:00`) - new Date(`${dayKey(now)}T12:00`)) / DAY)
+  if (offset === 0) return 'today'
+  if (offset === 1) return 'tomorrow'
+  if (offset === -1) return 'yesterday'
+  return new Date(`${key}T12:00`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+}
+
+// The days that have classes, in order (YYYY-MM-DD)
+export const classDays = (classes) => [...new Set(classes.map((c) => dayKey(c.starts_at)))].sort()
+
 export const sectionName = (status) =>
   status?.section ? `${status.programme} Section ${status.section}` : (status?.programme ?? 'your section')

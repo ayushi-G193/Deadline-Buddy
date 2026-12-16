@@ -16,6 +16,7 @@ import SampleDataButton from '../components/SampleDataButton'
 import TermTabs from '../components/TermTabs'
 import CourseForm from '../components/CourseForm'
 import ClassesCard from '../components/ClassesCard'
+import { useTimetable } from '../context/TimetableContext'
 import ProgrammeForm from '../components/ProgrammeForm'
 
 const VIEWS = [
@@ -54,6 +55,7 @@ export default function Dashboard() {
     reload,
   } = useData()
   const now = useNow()
+  const { classes = [] } = useTimetable() ?? {}
   const listRef = useRef(null)
   const [view, setView] = useState('upcoming')
   const [filters, setFilters] = useState(EMPTY_FILTERS)
@@ -184,7 +186,7 @@ export default function Dashboard() {
         )}
       </div>
 
-      {!loading && tasks.length > 0 && (
+      {!loading && (tasks.length > 0 || classes.length > 0) && (
         <div className="mt-4">
           <WeekStrip
             tasks={tasks}
@@ -203,6 +205,8 @@ export default function Dashboard() {
       >
         {!loading && (
           <div className="flex min-w-0 flex-col gap-5 lg:order-2">
+            {/* Classes first, so picking a day on the week strip shows its classes without scrolling */}
+            <ClassesCard tasks={allTasks} now={now} day={filters.day} onSelectDay={(day) => setFilter('day', day)} />
             {courses.length > 0 && (
               <SubjectBoard
                 courses={courses}
@@ -223,7 +227,6 @@ export default function Dashboard() {
                 </button>
               </div>
             )}
-            <ClassesCard tasks={allTasks} now={now} />
           </div>
         )}
 
