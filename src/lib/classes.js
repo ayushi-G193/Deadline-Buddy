@@ -1,6 +1,17 @@
 // Class timetable helpers. Like deadline.js, everything here is worked out in the browser.
 import { dayKey } from './deadline'
 
+// Where the institute's calendar uses a different short code from the app's subject list.
+// Calendar code -> app code. EE, CMA, HRM, IS, CF and LEPM already match.
+export const CODE_ALIASES = {
+  OS: 'OWS', // Optimisation with Spreadsheets
+}
+
+export const appCode = (code) => {
+  const c = code?.trim().toUpperCase()
+  return c ? (CODE_ALIASES[c] ?? c) : null
+}
+
 const MINUTE = 60 * 1000
 const HOUR = 60 * MINUTE
 const DAY = 24 * HOUR

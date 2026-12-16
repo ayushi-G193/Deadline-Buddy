@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { timetable } from '../lib/api'
+import { appCode } from '../lib/classes'
 import { useAuth } from './AuthContext'
 import { useData } from './DataContext'
 
@@ -44,7 +45,8 @@ export function TimetableProvider({ children }) {
           new Date(now - DAY).toISOString(),
           new Date(now + 60 * DAY).toISOString(),
         )
-        setClasses(list)
+        // Use the app's subject codes (e.g. the calendar's OS is the app's OWS)
+        setClasses(list.map((c) => ({ ...c, course_code: appCode(c.course_code) })))
       } else {
         setClasses([])
       }
