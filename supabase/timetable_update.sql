@@ -31,6 +31,9 @@ create table if not exists public.timetable_sources (
 -- Students only see a summary through my_timetable() below.
 alter table public.timetable_sources enable row level security;
 revoke all on public.timetable_sources from anon, authenticated;
+-- The sync function (server key) reads the links and students' sections
+grant select on public.timetable_sources to service_role;
+grant select on public.profiles to service_role;
 
 -- ---------- 2. The class sessions themselves ----------
 
@@ -68,6 +71,7 @@ create policy "classes of my section" on public.class_sessions
 
 revoke all on public.class_sessions from anon, authenticated;
 grant select on public.class_sessions to authenticated;
+grant select on public.class_sessions to service_role;
 
 -- ---------- 3. What a student sees about their section's timetable ----------
 
