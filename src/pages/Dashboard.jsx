@@ -15,6 +15,7 @@ import Modal from '../components/Modal'
 import SampleDataButton from '../components/SampleDataButton'
 import TermTabs from '../components/TermTabs'
 import CourseForm from '../components/CourseForm'
+import ClassesCard from '../components/ClassesCard'
 import ProgrammeForm from '../components/ProgrammeForm'
 
 const VIEWS = [
@@ -200,26 +201,29 @@ export default function Dashboard() {
         ref={listRef}
         className="mt-6 grid scroll-mt-20 grid-cols-1 gap-5 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-7"
       >
-        {!loading && courses.length > 0 && (
-          <div className="min-w-0 lg:order-2">
-            <SubjectBoard
-              courses={courses}
-              stats={subjectStats}
-              term={term}
-              selected={filters.course}
-              onSelect={(id) => setFilter('course', id)}
-              onAddTask={newTask}
-              onAddSubject={() => setAddingSubject(true)}
-            />
-          </div>
-        )}
-        {!loading && !error && courses.length === 0 && profile?.programme && (
-          <div className="card p-5 lg:order-2">
-            <h2 className="title text-xl">No subjects in Term {term} yet</h2>
-            <p className="mt-1 text-ink-soft">Add this term&apos;s subjects, then add tasks under each one.</p>
-            <button className="btn-secondary mt-4" onClick={() => setAddingSubject(true)}>
-              <Plus size={17} /> Add subject
-            </button>
+        {!loading && (
+          <div className="flex min-w-0 flex-col gap-5 lg:order-2">
+            {courses.length > 0 && (
+              <SubjectBoard
+                courses={courses}
+                stats={subjectStats}
+                term={term}
+                selected={filters.course}
+                onSelect={(id) => setFilter('course', id)}
+                onAddTask={newTask}
+                onAddSubject={() => setAddingSubject(true)}
+              />
+            )}
+            {!error && courses.length === 0 && profile?.programme && (
+              <div className="card p-5">
+                <h2 className="title text-xl">No subjects in Term {term} yet</h2>
+                <p className="mt-1 text-ink-soft">Add this term&apos;s subjects, then add tasks under each one.</p>
+                <button className="btn-secondary mt-4" onClick={() => setAddingSubject(true)}>
+                  <Plus size={17} /> Add subject
+                </button>
+              </div>
+            )}
+            <ClassesCard tasks={allTasks} now={now} />
           </div>
         )}
 

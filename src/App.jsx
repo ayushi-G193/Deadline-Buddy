@@ -4,6 +4,7 @@ import { isConfigured } from './lib/api'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import { ToastProvider } from './context/ToastContext'
+import { TimetableProvider } from './context/TimetableContext'
 import { FullPageSpinner } from './components/Spinner'
 import Layout from './components/Layout'
 import AuthPage from './pages/AuthPage'
@@ -59,7 +60,9 @@ export default function App() {
               element={
                 <RequireAuth>
                   <DataProvider>
-                    <Layout />
+                    <TimetableProvider>
+                      <Layout />
+                    </TimetableProvider>
                   </DataProvider>
                 </RequireAuth>
               }
